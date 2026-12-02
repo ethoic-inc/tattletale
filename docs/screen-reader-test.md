@@ -28,5 +28,5 @@ On an iPhone on the same network, open the dev server by the Mac's local address
 
 | Date | Build | Tester | Automated | VoiceOver macOS | VoiceOver iOS | Notes |
 |---|---|---|---|---|---|---|
-| 2026-12-02 | week-1 scaffold | Claude (browser pane) | Pass: three traps `aria-hidden`, at left −10000px, tabIndex −1, absent from the accessibility tree | Not run yet: needs Jake at the Mac | Not run | |
+| 2026-12-02 | week-1 scaffold | Claude (browser pane) | Pass: three traps `aria-hidden`, at left −10000px, tabIndex −1, absent from the accessibility tree | Not run yet: needs a person at the Mac | Not run | |
 | 2026-12-02 | landing page + /fernwood | Claude (browser pane) | Pass on /fernwood/: three trap containers `aria-hidden`, honey link and input tabIndex −1. Landing page: glyph canvas and decode lines `aria-hidden`, h1 has the full text as `aria-label` | Not run yet | Not run | |

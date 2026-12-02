@@ -1,0 +1,19 @@
+name: Bug or wrong result
+description: Something broke, or a visit was scored wrongly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Leave out IPs, tokens and anything from .dev.vars.
+  - type: input
+    id: env
+    attributes:
+      label: Browser, agent or Node version

@@ -47,7 +47,7 @@ export function startUrl(runId: string, task: Task): string {
   return url.toString();
 }
 
-/** Only pages on the test site may be opened. Keeps every agent on Jake's own site. */
+/** Only pages on the test site may be opened. Keeps every agent on the site it was pointed at. */
 export function sameSite(href: string): string | null {
   try {
     const url = new URL(href, BASE_URL);

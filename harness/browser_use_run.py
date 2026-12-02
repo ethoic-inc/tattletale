@@ -3,7 +3,7 @@
     pip install browser-use          # in the project's .venv
     ANTHROPIC_API_KEY=... python harness/browser_use_run.py price-check
 
-Not run yet: it needs an API key and Jake's go-ahead. Browser Use's API moves quickly;
+Not run yet: it needs an API key. Browser Use's API moves quickly;
 if the import fails, check its README for the current Agent/LLM names.
 """
 

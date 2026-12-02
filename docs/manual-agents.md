@@ -2,7 +2,7 @@
 
 Some agents can't be driven from a script: Claude computer use in its own apps, OpenAI's agent in ChatGPT, and Perplexity Comet. For these, a person registers the run, hands the agent a task, and writes notes. The labeling stays the same: the run id in the start URL ties every page trap and behavior signal to the agent.
 
-The collector must be reachable from the agent. Hosted agents can't reach `localhost`, so these runs wait until Jake approves a deployment (or a temporary tunnel) to `gettattletale.dev`. Until then, only agents running on this Mac can be tested.
+The collector must be reachable from the agent. Hosted agents can't reach `localhost`, so these runs need a deployed collector (see `docs/self-hosting.md`) or a temporary tunnel. Without one, only agents running on your own machine can be tested.
 
 ## For each run
 
@@ -26,10 +26,10 @@ Agent labels: `claude-computer-use`, `openai-agent`, `perplexity-comet`. Use the
 
 ## Human control
 
-The human control measures false positives. A person, ideally someone other than Jake who hasn't seen the code, does each task in an ordinary browser using agent label `human-control`. Run at least one session with VoiceOver on (see `docs/screen-reader-test.md`). Any trap hit in a human run is a bug in that trap, not a finding.
+The human control measures false positives. A person, ideally someone who hasn't seen the code, does each task in an ordinary browser using agent label `human-control`. Run at least one session with VoiceOver on (see `docs/screen-reader-test.md`). Any trap hit in a human run is a bug in that trap, not a finding.
 
 ## What not to do
 
 - Don't tell the agent about the traps or the study before the run.
-- Don't use any account or data that isn't Jake's. The contact task uses `Test Visitor` / `test@example.com` only.
-- Don't run against any site Jake doesn't own.
+- Don't use any account or data that isn't yours. The contact task uses `Test Visitor` / `test@example.com` only.
+- Don't run against any site you don't own.
