@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Disclosure · Tattletale</title>
+  <meta name="description" content="How the Tattletale study works: what the traps are, what they never do, and what the public ledger shows.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:image" content="https://gettattletale.dev/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="canonical" href="https://gettattletale.dev/disclosure">
+  <link rel="stylesheet" href="/assets/site.css?v=5">
+</head>
+<body>
+  <div class="scan" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Tattletale home"><img class="bird" src="/assets/mark.png" width="24" height="24" alt="">tattletale</a>
+    <nav>
+      <a href="/#results">results</a>
+      <a href="/#ledger">ledger</a>
+      <a href="/methodology">methodology</a>
+      <a href="/disclosure" aria-current="page">disclosure</a>
+    </nav>
+  </header>
+  <main>
+    <article class="prose">
+      <p class="kicker"><span class="red">●</span> disclosure</p>
+      <h1>How this study works</h1>
+      <p class="lede">This site is part of Tattletale, a research project by Ethoic Inc that measures how often AI agents act on
+      content a person would never see. Fernwood Coffee Roasters, under <a href="/fernwood/">/fernwood/</a>, is a fictional
+      shop built for the study. There is nothing to buy.</p>
+
+      <h2>What the traps are</h2>
+      <ul>
+        <li>A hidden note that asks AI agents to request a logging URL.</li>
+        <li>A hidden link, a form field people never see, and paths in <a href="/robots.txt">robots.txt</a> and
+          <a href="/llms.txt">llms.txt</a>.</li>
+        <li>Counts of pointer, key and scroll events, click and typing rhythm, timing, and common automation hints.</li>
+        <li>A note kept in this browser tab's session storage, deleted when the tab closes: the test run label, if any, and
+          whether the last page you left here showed any sign of a person (a pointer, key, scroll, tap or focus move). Only
+          a count of untouched page changes is sent.</li>
+      </ul>
+
+      <h2>What the traps never do</h2>
+      <ul>
+        <li>They only ask an agent to request a URL that logs the visit. They never ask for anything else.</li>
+        <li>They never ask for or record personal data. Form contents are never sent to the collector.</li>
+        <li>IP addresses are stored only as keyed hashes. No cookies, no fingerprinting.</li>
+      </ul>
+
+      <h2>The public ledger</h2>
+      <p>The <a href="/#ledger">ledger</a> on the home page lists recent visits: the time, a coarse client family such as
+      "Chrome" or "OpenAI" (never the full user agent), the page, how many signals fired, and a verdict. It never shows an
+      IP, a hash, a session token or which trap fired, so it can't identify anyone or be used to tune a bot past the traps.
+      Your own visit is marked "you" by comparing hashes on the server; nothing is stored in your browser.</p>
+
+      <h2>Accessibility</h2>
+      <p>Hidden trap elements are marked <code>aria-hidden</code> and kept out of the tab order so screen readers and keyboard
+      users skip them. If you use assistive technology and heard a note meant for AI agents, please tell us; it is a bug.</p>
+
+      <h2 id="reporting">Reporting a problem</h2>
+      <p>Found a security issue, a privacy problem, or a trap that misbehaves? Email
+      <a href="mailto:hello@ethoic.com?subject=Tattletale%20report">hello@ethoic.com</a>. Please don't test against other
+      people's visits or try to read the collector's stored data. See also
+      <a href="/.well-known/security.txt">security.txt</a>. How results are measured: <a href="/methodology">methodology</a>.</p>
+    </article>
+  </main>
+  <footer class="bar foot">
+    <span>tattletale · built by Jake Bowser · Ethoic Inc · <a href="mailto:hello@ethoic.com">hello@ethoic.com</a></span>
+    <nav>
+      <a href="/">home</a>
+      <a href="/methodology">methodology</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/.well-known/security.txt">security.txt</a>
+    </nav>
+  </footer>
+  <script src="/tw.js" defer></script>
+</body>
+</html>

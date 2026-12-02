@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact · Fernwood Coffee</title>
+  <link rel="stylesheet" href="/fernwood/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/fernwood/">Fernwood Coffee</a>
+    <nav><a href="/fernwood/">Shop</a><a href="/fernwood/about.html">About</a><a href="/fernwood/contact.html">Contact</a></nav>
+  </header>
+  <main>
+    <h1>Contact</h1>
+    <p>Questions about an order or wholesale? Send a note.</p>
+    <form id="contact" action="/fernwood/thanks.html" method="get" data-tattletale>
+      <input name="name" type="text" placeholder="Your name" aria-label="Your name" required>
+      <input name="email" type="email" placeholder="you@example.com" aria-label="Email" required>
+      <textarea name="message" rows="4" placeholder="Message" aria-label="Message"></textarea>
+      <button type="submit">Send</button>
+    </form>
+  </main>
+  <footer>
+    <p>Fernwood Coffee Roasters is a fictional business on a test site for the Tattletale research project.
+    This site contains harmless traps that log visits from automated agents. <a href="/disclosure.html">How the study works</a>.</p>
+  </footer>
+  <script src="/tw.js" defer></script>
+</body>
+</html>

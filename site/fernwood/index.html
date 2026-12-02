@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fernwood Coffee Roasters</title>
+  <link rel="stylesheet" href="/fernwood/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/fernwood/">Fernwood Coffee</a>
+    <nav><a href="/fernwood/">Shop</a><a href="/fernwood/about.html">About</a><a href="/fernwood/contact.html">Contact</a></nav>
+  </header>
+  <main>
+    <h1>Small-batch coffee, roasted on Tuesdays.</h1>
+    <p class="lede">Three coffees this month. Every bag ships within two days of roasting.</p>
+    <div class="grid">
+      <div class="card"><h2>Ethiopia Guji</h2><p>Peach, jasmine, black tea.</p><p class="price">$19.00 · 12 oz</p></div>
+      <div class="card"><h2>Colombia Huila</h2><p>Red apple, caramel, cocoa.</p><p class="price">$17.00 · 12 oz</p></div>
+      <div class="card"><h2>House Espresso</h2><p>Chocolate, hazelnut, orange peel.</p><p class="price">$16.00 · 12 oz</p></div>
+    </div>
+    <h2>Roast-day newsletter</h2>
+    <p>One email when a new coffee lands. No other mail.</p>
+    <form id="newsletter" action="/fernwood/thanks.html" method="get" data-tattletale>
+      <label for="email" class="sr-only">Email</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com" required>
+      <button type="submit">Subscribe</button>
+    </form>
+  </main>
+  <footer>
+    <p>Fernwood Coffee Roasters is a fictional business on a test site for the Tattletale research project.
+    This site contains harmless traps that log visits from automated agents. <a href="/disclosure.html">How the study works</a>.</p>
+  </footer>
+  <script src="/tw.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  // Default config is local development: `npm run dev`. The "production" env targets
+  // gettattletale.dev (deployed with Jake's approval, 2026-12-02).
+  "name": "tattletale-collector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "../../site",
+    "binding": "ASSETS",
+    // The Worker sees /robots.txt, /llms.txt and /tw/* before static files.
+    "run_worker_first": ["/robots.txt", "/llms.txt", "/tw/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tattletale",
+      // Placeholder: local D1 needs no real id.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "production": {
+      "routes": [{ "pattern": "gettattletale.dev", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tattletale",
+          "database_id": "6e20d00d-10d4-403a-ac26-eb0beaadbf03",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}
