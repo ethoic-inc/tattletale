@@ -181,7 +181,10 @@ async function formDetail(request: Request): Promise<Record<string, unknown>> {
 
 // --- behavior signals -------------------------------------------------------
 
-const INT_FIELDS = ["pointerMoves", "keyPresses", "scrolls", "firstInputMs", "dwellMs", "headlessHints"] as const;
+const INT_FIELDS = [
+  "pointerMoves", "keyPresses", "scrolls", "firstInputMs", "dwellMs", "headlessHints",
+  "mouseDowns", "teleportClicks", "centredClicks", "bulkInputs", "machineTyping",
+] as const;
 
 /** Keeps only known fields with sane values, so the beacon can't be used to store arbitrary data. */
 export function sanitizeSignals(body: unknown): Record<string, number | boolean | null> | null {

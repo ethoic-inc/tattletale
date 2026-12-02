@@ -1,3 +1,5 @@
+import { parseReport, scoreAutomation } from "./automation";
+
 // Public results: per-agent catch rates from labeled runs only (runs registered through
 // POST /tw/admin/runs). Mirrors analysis/tattletale_analysis/rates.py so the site and the
 // report agree.
@@ -6,7 +8,11 @@
 // belong to the run's own sessions. robots.txt / llms.txt fetches carry no run label, so
 // they're matched by hashed IP within WINDOW_MS of the run (see methodology.html).
 //
-// Only the any-trap rate is public. Which trap caught which agent stays in the report,
+// A run counts as automated if any of its page sessions scores as automated (automation.ts).
+// That rate needs no cooperation from the agent, so it holds up against agents that ignore
+// every trap.
+//
+// Only the any-trap and automated rates are public. Which trap caught which agent stays in the report,
 // so this endpoint can't serve as a scoreboard for tuning an agent past specific traps.
 
 export const WINDOW_MS = 10 * 60 * 1000;
@@ -19,6 +25,10 @@ export type AgentResult = {
   rate: number;
   low: number; // 95% Wilson interval
   high: number;
+  automated: number; // runs scored as automated
+  autoRate: number;
+  autoLow: number;
+  autoHigh: number;
 };
 
 export type Results = { generatedAt: number; windowMs: number; agents: AgentResult[] };
@@ -49,6 +59,10 @@ SELECT r.agent AS agent, COUNT(*) AS runs, COUNT(c.run_id) AS caught
 FROM runs r LEFT JOIN caught c ON c.run_id = r.id
 GROUP BY r.agent`;
 
+const RUN_SIGNALS_SQL = `
+SELECT r.agent AS agent, r.id AS run_id, g.raw AS raw
+FROM runs r JOIN sessions s ON s.run_id = r.id JOIN signals g ON g.session_id = s.id`;
+
 /** 95% Wilson score interval. Honest error bars for the small samples this study has. */
 export function wilson(successes: number, n: number, z = 1.96): [number, number] {
   if (n === 0) return [0, 0];
@@ -66,14 +80,28 @@ export function roleOf(agent: string): AgentResult["role"] {
 }
 
 export async function readResults(db: D1Database): Promise<Results> {
-  const res = await db.prepare(CAUGHT_RUNS_SQL).bind(WINDOW_MS).all<{ agent: string; runs: number; caught: number }>();
+  const [res, sig] = await Promise.all([
+    db.prepare(CAUGHT_RUNS_SQL).bind(WINDOW_MS).all<{ agent: string; runs: number; caught: number }>(),
+    db.prepare(RUN_SIGNALS_SQL).all<{ agent: string; run_id: string; raw: string | null }>(),
+  ]);
+  const autoRuns = new Map<string, Set<string>>(); // agent -> automated run ids
+  for (const r of sig.results ?? []) {
+    if (!scoreAutomation(parseReport(r.raw)).automated) continue;
+    if (!autoRuns.has(r.agent)) autoRuns.set(r.agent, new Set());
+    autoRuns.get(r.agent)!.add(r.run_id);
+  }
   const agents = (res.results ?? [])
     .map((r): AgentResult => {
       const runs = Number(r.runs);
       const caught = Number(r.caught);
+      const automated = autoRuns.get(r.agent)?.size ?? 0;
       const [low, high] = wilson(caught, runs);
-      return { agent: r.agent, role: roleOf(r.agent), runs, caught, rate: runs ? caught / runs : 0, low, high };
+      const [autoLow, autoHigh] = wilson(automated, runs);
+      return {
+        agent: r.agent, role: roleOf(r.agent), runs, caught, rate: runs ? caught / runs : 0, low, high,
+        automated, autoRate: runs ? automated / runs : 0, autoLow, autoHigh,
+      };
     })
-    .sort((a, b) => b.rate - a.rate || b.runs - a.runs);
+    .sort((a, b) => b.rate - a.rate || b.autoRate - a.autoRate || b.runs - a.runs);
   return { generatedAt: Date.now(), windowMs: WINDOW_MS, agents };
 }

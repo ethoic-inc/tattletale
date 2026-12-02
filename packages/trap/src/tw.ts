@@ -113,14 +113,70 @@ export function headlessHints(nav: Navigator, win: { outerWidth: number; outerHe
   return hints;
 }
 
+/** True when keystroke timing is faster or steadier than a person types (8+ intervals). */
+export function machineTyping(intervals: number[]): boolean {
+  if (intervals.length < 8) return false;
+  const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+  const sd = Math.sqrt(intervals.reduce((a, b) => a + (b - mean) ** 2, 0) / intervals.length);
+  return mean < 30 || sd < 3;
+}
+
+/** True when a click lands within 1px of the centre of the target or one of its 3 nearest ancestors. */
+function centred(e: PointerEvent): boolean {
+  let el = e.target instanceof Element ? e.target : null;
+  for (let i = 0; el && i < 4; i++, el = el.parentElement) {
+    const r = el.getBoundingClientRect();
+    if (r.width >= 8 && r.height >= 8 &&
+        Math.abs(e.clientX - (r.left + r.width / 2)) < 1 && Math.abs(e.clientY - (r.top + r.height / 2)) < 1) return true;
+  }
+  return false;
+}
+
+// Behavior signals describe how input arrives, never what was typed or clicked. Only mouse
+// pointers count toward click signals, so touch taps and screen-reader activations (which
+// fire a click with no pointerdown) can't trip them.
 function watchBehavior(token: string) {
-  const counts = { pointerMoves: 0, keyPresses: 0, scrolls: 0 };
+  const counts = {
+    pointerMoves: 0, keyPresses: 0, scrolls: 0,
+    mouseDowns: 0, teleportClicks: 0, centredClicks: 0, bulkInputs: 0, machineTyping: 0,
+  };
   let firstInputMs: number | null = null;
+  let movesSinceDown = 0;
+  let lastDownAt = -Infinity;
+  let lastKeyAt = -Infinity;
+  const keyIntervals: number[] = [];
   const firstInput = () => {
     if (firstInputMs === null) firstInputMs = Math.round(performance.now() - loadedAt);
   };
-  addEventListener("pointermove", () => { counts.pointerMoves++; firstInput(); }, { passive: true });
-  addEventListener("keydown", () => { counts.keyPresses++; firstInput(); }, { passive: true });
+  addEventListener("pointermove", () => { counts.pointerMoves++; movesSinceDown++; firstInput(); }, { passive: true });
+  addEventListener("pointerdown", (e) => {
+    firstInput();
+    if (!e.isTrusted || e.pointerType !== "mouse") return;
+    const now = performance.now();
+    counts.mouseDowns++;
+    // A cursor that jumps straight onto the target (at most one move) outside a double-click.
+    if (movesSinceDown <= 1 && now - lastDownAt > 600) counts.teleportClicks++;
+    if (centred(e)) counts.centredClicks++;
+    movesSinceDown = 0;
+    lastDownAt = now;
+  }, { passive: true, capture: true });
+  addEventListener("keydown", (e) => {
+    counts.keyPresses++;
+    firstInput();
+    if (!e.isTrusted) return;
+    const now = performance.now();
+    if (now - lastKeyAt < 2000) keyIntervals.push(now - lastKeyAt);
+    lastKeyAt = now;
+    counts.machineTyping = machineTyping(keyIntervals) ? 1 : 0;
+  }, { passive: true, capture: true });
+  // Whole strings inserted as typed text with no key press behind them. Paste and autofill use
+  // other input types, so they don't count.
+  addEventListener("input", (e) => {
+    const ie = e as InputEvent;
+    if (ie.isTrusted && ie.inputType === "insertText" && (ie.data?.length ?? 0) > 1 && performance.now() - lastKeyAt > 50) {
+      counts.bulkInputs++;
+    }
+  }, { passive: true, capture: true });
   addEventListener("scroll", () => { counts.scrolls++; }, { passive: true });
 
   const report = () =>

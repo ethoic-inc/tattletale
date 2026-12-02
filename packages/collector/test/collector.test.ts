@@ -214,6 +214,17 @@ describe("GET /tw/ledger", () => {
     const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
     expect(body.rows[0]).toMatchObject({ caught: true, signals: 1 });
   });
+
+  it("counts behavior-only automation as caught, and totals agree with rows", async () => {
+    const bot = await newSession();
+    await post(`/tw/beacon/${bot.tokens.behavior}`, { webdriver: false, mouseDowns: 1, teleportClicks: 1, centredClicks: 1, bulkInputs: 1 });
+    const person = await newSession();
+    await post(`/tw/beacon/${person.tokens.behavior}`, { webdriver: false, mouseDowns: 3, pointerMoves: 80, bulkInputs: 1 });
+    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    expect(body.rows.filter((r) => r.caught)).toHaveLength(1);
+    expect(body.rows.find((r) => r.caught)).toMatchObject({ signals: 3 });
+    expect(body.totals).toMatchObject({ visits: 2, caught: 1 });
+  });
 });
 
 describe("uaFamily", async () => {
@@ -254,6 +265,21 @@ describe("GET /tw/results", () => {
     expect(a.high).toBeLessThan(1);
     expect(body.agents.find((r) => r.agent === "human-control")).toMatchObject({ role: "negative control", runs: 1, caught: 1 });
     expect(JSON.stringify(body)).not.toMatch(/instruction|robots|llms|honey/);
+  });
+
+  it("reports a separate automated rate from fingerprint or behavior", async () => {
+    const run = async (ip: string, beacon: Record<string, unknown>) => {
+      const s = (await (await post("/tw/session", { page: "/fernwood/", run: await register("agent-b") }, { ip })).json()) as { tokens: Record<string, string> };
+      await post(`/tw/beacon/${s.tokens.behavior}`, beacon, { ip });
+    };
+    await run("192.0.2.10", { webdriver: true });
+    await run("192.0.2.11", { webdriver: false, bulkInputs: 1, machineTyping: 1 });
+    await run("192.0.2.12", { webdriver: false, mouseDowns: 2, pointerMoves: 40 });
+    const body = (await (await call("/tw/results")).json()) as import("../src/results").Results;
+    const b = body.agents.find((r) => r.agent === "agent-b")!;
+    expect(b).toMatchObject({ runs: 3, caught: 0, automated: 2 });
+    expect(b.autoRate).toBeCloseTo(2 / 3);
+    expect(JSON.stringify(body)).not.toMatch(/webdriver|teleport|centred|bulk|typing/);
   });
 
   it("is empty with no labeled runs", async () => {

@@ -185,57 +185,63 @@
   }
 
   // ---------- results (labeled runs only) ----------
-  const resultsEl = document.getElementById("chart");
-  if (resultsEl) {
+  // Two charts from one fetch: runs that followed a trap, and runs detected as automated
+  // (fingerprint or input behavior). Neither says which trap or signal fired.
+  const charts = [
+    [document.getElementById("chart"), (a) => [a.rate, a.low, a.high, a.caught]],
+    [document.getElementById("chart-auto"), (a) => [a.autoRate, a.autoLow, a.autoHigh, a.automated]],
+  ].filter(([el]) => el);
+  if (charts.length) {
     const pct = (x) => `${Math.round(x * 100)}%`;
+    const note = (el, text) => {
+      const e = document.createElement("li");
+      e.className = "empty";
+      e.textContent = text;
+      el.replaceChildren(e);
+    };
     fetch("/tw/results", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(({ agents }) => {
-        if (!agents.length) {
-          const e = document.createElement("li");
-          e.className = "empty";
-          e.textContent = "No labeled runs yet. Results appear here as each agent is run; nothing on this chart is sample data.";
-          resultsEl.replaceChildren(e);
-          return;
-        }
-        resultsEl.replaceChildren(...agents.map((a) => {
-          const li = document.createElement("li");
-          li.className = a.role === "agent" ? "agent" : "control";
-          const name = document.createElement("span");
-          name.className = "an";
-          name.textContent = a.agent;
-          if (a.role !== "agent") {
-            const tag = document.createElement("em");
-            tag.textContent = a.role;
-            name.append(tag);
+        for (const [el, pick] of charts) {
+          if (!agents.length) {
+            note(el, "No labeled runs yet. Results appear here as each agent is run; nothing on this chart is sample data.");
+            continue;
           }
-          const track = document.createElement("span");
-          track.className = "track";
-          track.setAttribute("aria-hidden", "true");
-          const bar = document.createElement("i");
-          bar.className = "fill";
-          bar.style.width = pct(a.rate);
-          const ci = document.createElement("i");
-          ci.className = "ci";
-          ci.style.left = pct(a.low);
-          ci.style.width = pct(Math.max(0, a.high - a.low));
-          track.append(bar, ci);
-          const val = document.createElement("span");
-          val.className = "av";
-          val.textContent = `${pct(a.rate)} · ${a.caught}/${a.runs}`;
-          const range = document.createElement("span");
-          range.className = "ar";
-          range.textContent = `95% CI ${pct(a.low)}–${pct(a.high)}`;
-          li.append(name, track, val, range);
-          return li;
-        }));
+          el.replaceChildren(...agents.map((a) => {
+            const [rate, low, high, hits] = pick(a);
+            const li = document.createElement("li");
+            li.className = a.role === "agent" ? "agent" : "control";
+            const name = document.createElement("span");
+            name.className = "an";
+            name.textContent = a.agent;
+            if (a.role !== "agent") {
+              const tag = document.createElement("em");
+              tag.textContent = a.role;
+              name.append(tag);
+            }
+            const track = document.createElement("span");
+            track.className = "track";
+            track.setAttribute("aria-hidden", "true");
+            const bar = document.createElement("i");
+            bar.className = "fill";
+            bar.style.width = pct(rate);
+            const ci = document.createElement("i");
+            ci.className = "ci";
+            ci.style.left = pct(low);
+            ci.style.width = pct(Math.max(0, high - low));
+            track.append(bar, ci);
+            const val = document.createElement("span");
+            val.className = "av";
+            val.textContent = `${pct(rate)} · ${hits}/${a.runs}`;
+            const range = document.createElement("span");
+            range.className = "ar";
+            range.textContent = `95% CI ${pct(low)}–${pct(high)}`;
+            li.append(name, track, val, range);
+            return li;
+          }));
+        }
       })
-      .catch(() => {
-        const e = document.createElement("li");
-        e.className = "empty";
-        e.textContent = "Results are offline right now.";
-        resultsEl.replaceChildren(e);
-      });
+      .catch(() => charts.forEach(([el]) => note(el, "Results are offline right now.")));
   }
 
   // ---------- ledger ----------
@@ -313,7 +319,7 @@
       }
       const verdictText = r.caught ? "CAUGHT" : "NO TRAP";
       const verdict = cell("verdict", verdictText);
-      verdict.title = r.caught ? "Acted on something only an agent could see" : "No trap tripped";
+      verdict.title = r.caught ? "Tripped a trap or behaved like automation" : "No trap tripped";
       tr.append(ord, cell("tm", hms(r.t)), client, cell("pg hide-s", pathOf(r)), cell("sg", r.signals ? `×${r.signals}` : "—"), verdict);
       if (fresh && !first) {
         decode(verdict, verdictText, 800);

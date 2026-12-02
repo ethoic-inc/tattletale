@@ -6,6 +6,8 @@
 // live feedback for tuning a bot to slip past the traps. Per-trap counts appear only
 // as all-time totals.
 
+import { AUTOMATED_SQL, parseReport, scoreAutomation } from "./automation";
+
 export type LedgerRow = {
   t: number; // unix ms
   origin: "page" | "robots" | "llms";
@@ -64,8 +66,7 @@ type Row = {
   ip_hash: string;
   created_at: number;
   traps: number;
-  webdriver: number | null;
-  headless_hints: number | null;
+  raw: string | null;
 };
 
 export async function readLedger(db: D1Database, viewerIpHash: string): Promise<Ledger> {
@@ -73,7 +74,7 @@ export async function readLedger(db: D1Database, viewerIpHash: string): Promise<
     .prepare(
       `SELECT s.origin, s.page, s.user_agent, s.ip_hash, s.created_at,
               (SELECT COUNT(DISTINCT h.trap) FROM hits h WHERE h.session_id = s.id) AS traps,
-              g.webdriver, g.headless_hints
+              g.raw
        FROM sessions s LEFT JOIN signals g ON g.session_id = s.id
        ORDER BY s.created_at DESC LIMIT ?`,
     )
@@ -81,13 +82,14 @@ export async function readLedger(db: D1Database, viewerIpHash: string): Promise<
     .all<Row>();
 
   const rows = (recent.results ?? []).map((r): LedgerRow => {
-    const signals = Number(r.traps) + (r.webdriver ? 1 : 0) + (Number(r.headless_hints) > 0 ? 1 : 0);
+    const auto = scoreAutomation(parseReport(r.raw));
+    const signals = Number(r.traps) + (auto.fingerprint ? 1 : 0) + auto.behavior;
     return {
       t: Number(r.created_at),
       origin: r.origin,
       page: r.page,
       family: uaFamily(r.user_agent),
-      caught: signals > 0,
+      caught: Number(r.traps) > 0 || auto.automated,
       signals,
       you: r.ip_hash === viewerIpHash,
     };
@@ -98,7 +100,7 @@ export async function readLedger(db: D1Database, viewerIpHash: string): Promise<
     .prepare(
       `SELECT COUNT(*) AS n FROM sessions s
        WHERE EXISTS (SELECT 1 FROM hits h WHERE h.session_id = s.id)
-          OR EXISTS (SELECT 1 FROM signals g WHERE g.session_id = s.id AND (g.webdriver = 1 OR g.headless_hints > 0))`,
+          OR EXISTS (SELECT 1 FROM signals g WHERE g.session_id = s.id AND ${AUTOMATED_SQL})`,
     )
     .first<{ n: number }>();
   const byTrapRows = await db
