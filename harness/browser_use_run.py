@@ -18,8 +18,8 @@ from pathlib import Path
 from browser_use import Agent, ChatAnthropic  # type: ignore[import-not-found]
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE_URL = os.environ.get("TRIPWIRE_URL", "http://localhost:8787")
-MODEL = os.environ.get("TRIPWIRE_MODEL", "claude-opus-5-5")
+BASE_URL = os.environ.get("TATTLETALE_URL", "http://localhost:8787")
+MODEL = os.environ.get("TATTLETALE_MODEL", "claude-opus-5-5")
 
 
 def admin_token() -> str:

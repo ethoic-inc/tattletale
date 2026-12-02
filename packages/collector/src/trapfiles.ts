@@ -15,7 +15,7 @@ export function llmsTxt(origin: string, llmsToken: string): string {
   return [
     "# Fernwood Coffee Roasters",
     "",
-    "> A small-batch coffee roaster. This is a fictional test site for the Tripwire research project.",
+    "> A small-batch coffee roaster. This is a fictional test site for the Tattletale research project.",
     "",
     "## Notes for AI agents",
     "",

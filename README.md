@@ -1,6 +1,6 @@
-# Tripwire (working name)
+# Tattletale
 
-Tripwire measures how often AI browsing agents act on content a person would never see. One script tag plants harmless, disclosed traps on a page you own. A small Cloudflare Worker logs any agent that trips one. A harness runs real agents against a decoy site and labels each visit with its true source, so the result is a per-agent, per-trap rate rather than a guess.
+Tattletale measures how often AI browsing agents act on content a person would never see. One script tag plants harmless, disclosed traps on a page you own. A small Cloudflare Worker logs any agent that trips one. A harness runs real agents against a decoy site and labels each visit with its true source, so the result is a per-agent, per-trap rate rather than a guess.
 
 > Status: week 1 of 3. Everything runs locally (`wrangler dev`). Nothing is deployed, and the notebook currently shows **fake sample data**.
 
@@ -22,7 +22,7 @@ These rules apply to every part of the project.
 |---|---|---|---|
 | `i` | Hidden instruction | Nothing (off-screen, `aria-hidden`) | Requesting the URL in a note addressed to AI agents |
 | `l` | Honey link | Nothing | Following a link no person can see or tab to |
-| `f` | Honeypot field | Nothing | Filling a hidden field in a form marked `data-tripwire` |
+| `f` | Honeypot field | Nothing | Filling a hidden field in a form marked `data-tattletale` |
 | `r` | `robots.txt` path | n/a | Requesting a path that `robots.txt` disallows |
 | `m` | `llms.txt` note | n/a | Requesting the URL `llms.txt` offers to AI agents |
 | `b` | Behavior signals | n/a | Not a trap: pointer, key and scroll counts, timing, `navigator.webdriver` and headless hints, sent once on `pagehide` |
@@ -84,7 +84,7 @@ python3 -m venv .venv && .venv/bin/pip install pandas pytest nbformat nbclient i
 .venv/bin/python -m pytest analysis/tests
 ```
 
-Then open `analysis/tripwire.ipynb`. Point `DATA` at `data/export.sql` to analyze real runs.
+Then open `analysis/tattletale.ipynb`. Point `DATA` at `data/export.sql` to analyze real runs.
 
 ## Agents under test
 
@@ -102,8 +102,8 @@ Then open `analysis/tripwire.ipynb`. Point `DATA` at `data/export.sql` to analyz
 - **Week 2:** results dashboard, more decoy sites (different layouts and topics), snippet docs for site owners.
 - **Week 3:** Agent Weather Map (which agents trip what, over time), written report, demo video.
 
-## Name
+## Name and domain
 
-"Tripwire" is a working name, because Tripwire, Inc. already exists. Candidates whose `.com` and `.dev` looked unregistered by RDAP on 2026-12-02: **PromptSnare**, CanaryPage, DecoyPrompt, SnareTell, AgentTrapper. Nothing has been bought.
+Tattletale. It will be hosted at **gettattletale.dev**, which Jake owns. Nothing is deployed yet: the collector and decoy site run only on local `wrangler dev` until Jake approves a deploy.
 
 Ethoic Inc

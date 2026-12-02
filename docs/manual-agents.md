@@ -2,14 +2,14 @@
 
 Some agents can't be driven from a script: Claude computer use in its own apps, OpenAI's agent in ChatGPT, and Perplexity Comet. For these, a person registers the run, hands the agent a task, and writes notes. The labeling stays the same: the run id in the start URL ties every page trap and behavior signal to the agent.
 
-The collector must be reachable from the agent. Hosted agents can't reach `localhost`, so these runs wait until Jake approves a deployment (or a temporary tunnel) to a site he owns. Until then, only agents running on this Mac can be tested.
+The collector must be reachable from the agent. Hosted agents can't reach `localhost`, so these runs wait until Jake approves a deployment (or a temporary tunnel) to `gettattletale.dev`. Until then, only agents running on this Mac can be tested.
 
 ## For each run
 
 1. Register the run. The admin token comes from `packages/collector/.dev.vars`; don't paste it anywhere else.
 
    ```bash
-   curl -s -X POST "$TRIPWIRE_URL/tw/admin/runs" \
+   curl -s -X POST "$TATTLETALE_URL/tw/admin/runs" \
      -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
      -d '{"agent":"openai-agent","model":"<as shown in the product>","task":"price-check","notes":"manual"}'
    ```

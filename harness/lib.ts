@@ -9,7 +9,7 @@ export async function leavePage(page: Page) {
   await page.waitForTimeout(300);
 }
 
-export const BASE_URL = process.env.TRIPWIRE_URL ?? "http://localhost:8787";
+export const BASE_URL = process.env.TATTLETALE_URL ?? "http://localhost:8787";
 
 export type Task = { id: string; start: string; prompt: string };
 

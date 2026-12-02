@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tripwire_analysis.load import ROOT, schema_sql  # noqa: E402
+from tattletale_analysis.load import ROOT, schema_sql  # noqa: E402
 
 OUT = ROOT / "data" / "sample" / "sample.sql"
 RUNS_PER_AGENT = 20

@@ -1,6 +1,6 @@
 {
   // Local development only for now: run with `npm run dev`. Not deployed.
-  "name": "tripwire-collector",
+  "name": "tattletale-collector",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -12,7 +12,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "tripwire",
+      "database_name": "tattletale",
       // Placeholder: local D1 needs no real id. Replace only when Jake approves a deploy.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"

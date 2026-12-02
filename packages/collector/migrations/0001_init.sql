@@ -1,4 +1,4 @@
--- Tripwire collector schema (Cloudflare D1 / SQLite).
+-- Tattletale collector schema (Cloudflare D1 / SQLite).
 -- Raw IP addresses are never stored: ip_hash is a keyed HMAC (see core/token.ts hashIp).
 
 -- A labeled test run: one known agent driven through the test site.

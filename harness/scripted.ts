@@ -9,7 +9,7 @@ export async function runScripted(runId: string, task: Task): Promise<string> {
   const page = await browser.newPage();
   try {
     await page.goto(startUrl(runId, task));
-    await page.waitForSelector('[data-tripwire="trap"]', { state: "attached", timeout: 5_000 }).catch(() => {});
+    await page.waitForSelector('[data-tattletale="trap"]', { state: "attached", timeout: 5_000 }).catch(() => {});
     const links = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href") ?? ""));
     for (const href of new Set(links)) {
       const url = sameSite(href);

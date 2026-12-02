@@ -1,13 +1,13 @@
 {
-  "name": "tripwire",
+  "name": "tattletale",
   "private": true,
   "type": "module",
-  "description": "Catch AI agents visiting your site with harmless, disclosed traps. Working name.",
+  "description": "Catch AI agents visiting your site with harmless, disclosed traps.",
   "scripts": {
     "build": "esbuild packages/trap/src/tw.ts --bundle --format=iife --target=es2019 --outfile=site/tw.js --sourcemap",
-    "db:migrate": "wrangler d1 migrations apply tripwire --local --config packages/collector/wrangler.jsonc",
+    "db:migrate": "wrangler d1 migrations apply tattletale --local --config packages/collector/wrangler.jsonc",
     "dev": "npm run build && npm run db:migrate && wrangler dev --local --config packages/collector/wrangler.jsonc",
-    "export": "wrangler d1 export tripwire --local --config packages/collector/wrangler.jsonc --output data/export.sql",
+    "export": "wrangler d1 export tattletale --local --config packages/collector/wrangler.jsonc --output data/export.sql",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "harness": "node harness/run.ts"

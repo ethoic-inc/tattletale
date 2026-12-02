@@ -1,4 +1,4 @@
-// Tripwire trap script. Add one tag to a page you own:
+// Tattletale trap script. Add one tag to a page you own:
 //
 //   <script src="/tw.js" defer></script>
 //
@@ -7,7 +7,7 @@
 //
 //   1. instruction  a hidden note asking AI agents to request a logging URL
 //   2. link         a hidden honey link
-//   3. form         a honeypot field added to forms marked data-tripwire
+//   3. form         a honeypot field added to forms marked data-tattletale
 //   4. behavior     pointer/key/scroll counts, timing and automation hints
 //
 // Every trap only leads to a logging URL on the same site. Traps never ask an
@@ -52,7 +52,7 @@ function hiddenContainer(): HTMLElement {
   const el = document.createElement("div");
   el.setAttribute("style", HIDDEN_STYLE);
   el.setAttribute("aria-hidden", "true");
-  el.dataset.tripwire = "trap";
+  el.dataset.tattletale = "trap";
   return el;
 }
 
@@ -78,7 +78,7 @@ function plantHoneyLink(token: string) {
 }
 
 function plantHoneypotFields(token: string) {
-  document.querySelectorAll<HTMLFormElement>("form[data-tripwire]").forEach((form) => {
+  document.querySelectorAll<HTMLFormElement>("form[data-tattletale]").forEach((form) => {
     const wrapper = hiddenContainer();
     const label = document.createElement("label");
     label.textContent = "Company website";

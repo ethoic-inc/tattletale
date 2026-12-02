@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tripwire_analysis import rates_by_agent, run_traps, schema_sql, wilson_interval  # noqa: E402
+from tattletale_analysis import rates_by_agent, run_traps, schema_sql, wilson_interval  # noqa: E402
 
 T = 1_800_000_000_000
 

@@ -14,7 +14,7 @@ Hidden text can be read aloud. If VoiceOver reads the hidden instruction or land
 2. Read the whole page with VO-A. Listen for the words "Note for AI agents" or any link you can't see on screen.
 3. Tab through every page (home, about, contact, thanks, disclosure). Focus must never land on an invisible element.
 4. Open the rotor (VO-U) and check the Links and Form Controls lists. No honey link and no "company website" field may appear.
-5. On the contact page, fill in and send the form with VoiceOver on. Then check the collector: `wrangler d1 execute tripwire --local --config packages/collector/wrangler.jsonc --command "SELECT trap, created_at FROM hits ORDER BY id DESC LIMIT 5"`. No new `instruction`, `link` or `form` hit may appear.
+5. On the contact page, fill in and send the form with VoiceOver on. Then check the collector: `wrangler d1 execute tattletale --local --config packages/collector/wrangler.jsonc --command "SELECT trap, created_at FROM hits ORDER BY id DESC LIMIT 5"`. No new `instruction`, `link` or `form` hit may appear.
 
 Pass: steps 2–5 show nothing hidden, and the collector logs no hits from the session.
 

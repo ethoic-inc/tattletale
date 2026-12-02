@@ -1,4 +1,4 @@
-// Tripwire collector: a Cloudflare Worker that issues trap tokens and logs trap hits to D1.
+// Tattletale collector: a Cloudflare Worker that issues trap tokens and logs trap hits to D1.
 //
 // Routes (all same-origin with the site being protected):
 //   POST /tw/session              mint a session + page tokens for the trap script
