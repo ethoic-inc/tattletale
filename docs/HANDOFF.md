@@ -8,6 +8,8 @@ _Last updated 2026-12-02._
 - Built but not run: Browser Use (`harness/browser_use_run.py`).
 - Automation scoring: a visit counts as automated on an automation fingerprint (webdriver, headless hints) or when enough behavior tells hold. Tells are data (`RuleSet` in `packages/collector/src/automation.ts`). The repo ships `SAMPLE_RULES`; the live site uses its own tuned rules from the `AUTOMATION_RULES` secret. Scoring and its SQL come from one rule set, and a test checks they agree.
 - Site redesign live 2026-12-02 (main 16e94b8, Worker version ea644ca1): Ethoic-style palette and self-hosted Geist fonts, a simpler landing page (hero, three steps, ledger, results, links), and a ledger grid with one mark per visit (the last 432 visits; `ROW_LIMIT` in `ledger.ts`). The page ships labeled sample data and works without JS; a Motion toggle and reduced motion stop the animation. `/methodology` and `/disclosure` use the same style.
+- Logo and share image live 2026-12-02 (main 11404f1, Worker version 83c82b6a): the bird from the original dark logo in a rounded dark tile, used for the header, favicon, touch icon and `og.png`. `docs/og/build-icons.py` rebuilds the icons from the brand JPG in iCloud; `docs/og/render.mjs` renders `og.png`. PR 6 merged without CI during a GitHub Actions slowdown, at Jake's request; tests passed locally before deploy.
+- Cloudflare Web Analytics beacon removed 2026-12-02: the site makes no third-party requests.
 - `tw.js` keeps a tab-only sessionStorage note so a run label follows the agent across pages.
 - `analysis/` computes trap rates; the automated rate is computed by the Worker.
 
@@ -27,5 +29,4 @@ _Last updated 2026-12-02._
 - Human-control runs to measure false positives and fit the tuned thresholds.
 - Keep stating that results are a floor: some agents look like a person to any page-side check.
 - About 20 runs per agent per task, then point the notebook at a real export.
-- Cloudflare Web Analytics auto-injects a beacon that the CSP blocks (console error on every page); turn the injection off in the dashboard so the site keeps making no third-party requests.
 - More decoy sites, an agent-over-time view, a written report and a demo video.
