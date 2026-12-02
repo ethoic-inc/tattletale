@@ -13,7 +13,7 @@
     "harness": "node harness/run.ts"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

@@ -230,32 +230,39 @@ describe("GET /tw/ledger", () => {
     const { tokens } = await newSession();
     await post(`/tw/beacon/${tokens.behavior}`, { webdriver: true, pointerMoves: 0 });
     const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
-    expect(body.rows[0]).toMatchObject({ caught: true, signals: 1 });
+    expect(body.rows[0]).toMatchObject({ caught: true, signals: 0 }); // traps only, never the behavior score
+  });
+
+  it("shows only plain paths, never posted text", async () => {
+    await post("/tw/session", { page: "Buy cheap stuff at example.com" });
+    await post("/tw/session", { page: "/fernwood/about" });
+    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    expect(body.rows.map((r) => r.page).sort()).toEqual(["/fernwood/about", null]);
   });
 
   it("counts behavior-only automation as caught, and totals agree with rows", async () => {
     const bot = await newSession();
     await post(`/tw/beacon/${bot.tokens.behavior}`, { webdriver: false, mouseDowns: 1, teleportClicks: 1, centredClicks: 1, bulkInputs: 1 });
     const reader = await newSession();
-    await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, silentNavs: 2 });
+    await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, scrolls: 40 });
     const person = await newSession();
     await post(`/tw/beacon/${person.tokens.behavior}`, { webdriver: false, mouseDowns: 3, pointerMoves: 80, bulkInputs: 1 });
     const ledger = async () => (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
     // Sample rules: only the bot (pasted input, clicks with no pointer movement) is caught.
     let body = await ledger();
-    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([2]);
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([0]);
     expect(body.totals).toMatchObject({ visits: 3, caught: 1 });
-    // A deployment's own rules (AUTOMATION_RULES) also catch the read-only visit.
+    // A deployment's own rules (AUTOMATION_RULES) also catch the second visit.
     env.AUTOMATION_RULES = JSON.stringify({
       threshold: 2,
       tells: [
         ...SAMPLE_RULES.tells,
-        { id: "silent", any: [[{ field: "silentNavs", op: ">=", value: 1 }]] },
-        { id: "silent-again", any: [[{ field: "silentNavs", op: ">=", value: 2 }]] },
+        { id: "made-up", any: [[{ field: "scrolls", op: ">=", value: 30 }]] },
+        { id: "made-up-too", any: [[{ field: "scrolls", op: ">=", value: 40 }]] },
       ],
     });
     body = await ledger();
-    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([2, 2]);
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([0, 0]);
     expect(body.totals).toMatchObject({ visits: 3, caught: 2 });
   });
 });

@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { automatedSql, loadRules, parseReport, type RuleSet, SAMPLE_RULES, scoreAutomation, SIGNAL_FIELDS, validateRules } from "../src/automation";
 
 // A made-up rule set that exercises every feature: field-to-field refs, OR groups, each operator.
-// It is not the production rule set, which is kept out of the repo.
+// Arbitrary fields and values; real rules are kept out of the repo.
 const TEST_RULES: RuleSet = {
   threshold: 2,
   tells: [
-    { id: "all-a", any: [[{ field: "mouseDowns", op: ">", value: 0 }, { field: "teleportClicks", op: "=", ref: "mouseDowns" }]] },
-    { id: "either", any: [[{ field: "centredClicks", op: ">=", value: 3 }], [{ field: "scrolls", op: "<", value: 1 }, { field: "keyPresses", op: ">", value: 5 }]] },
+    { id: "all-a", any: [[{ field: "scrolls", op: ">", value: 0 }, { field: "keyPresses", op: "=", ref: "scrolls" }]] },
+    { id: "either", any: [[{ field: "pointerMoves", op: ">=", value: 7 }], [{ field: "scrolls", op: "<", value: 1 }, { field: "keyPresses", op: ">", value: 5 }]] },
     { id: "low", any: [[{ field: "dwellMs", op: "<=", value: 500 }]] },
   ],
 };
@@ -32,10 +32,10 @@ describe("scoreAutomation with the sample rules", () => {
 
 describe("scoreAutomation with a supplied rule set", () => {
   it("applies refs, OR groups and the threshold", () => {
-    expect(scoreAutomation({ mouseDowns: 2, teleportClicks: 2 }, TEST_RULES)).toMatchObject({ behavior: 2, automated: true }); // all-a + low (dwell 0)
-    expect(scoreAutomation({ mouseDowns: 2, teleportClicks: 1, dwellMs: 9000 }, TEST_RULES)).toMatchObject({ behavior: 0 });
+    expect(scoreAutomation({ scrolls: 2, keyPresses: 2 }, TEST_RULES)).toMatchObject({ behavior: 2, automated: true }); // all-a + low (dwell 0)
+    expect(scoreAutomation({ scrolls: 2, keyPresses: 1, dwellMs: 9000 }, TEST_RULES)).toMatchObject({ behavior: 0 });
     expect(scoreAutomation({ keyPresses: 9, dwellMs: 9000 }, TEST_RULES)).toMatchObject({ behavior: 1, automated: false });
-    expect(scoreAutomation({ centredClicks: 3, keyPresses: 9, dwellMs: 9000 }, TEST_RULES).behavior).toBe(1); // one tell, two groups
+    expect(scoreAutomation({ pointerMoves: 7, keyPresses: 9, dwellMs: 9000 }, TEST_RULES).behavior).toBe(1); // one tell, two groups
   });
 
   it("parses stored reports defensively", () => {

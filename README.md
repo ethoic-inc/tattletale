@@ -75,10 +75,10 @@ The harness registers a run first, then sends the agent to `/fernwood/?run=<id>`
 
 ## Running it locally
 
-Needs Node 22.13 or later.
+Needs Node 22.18 or later.
 
 ```bash
-npm install
+npm ci
 cp packages/collector/.dev.vars.example packages/collector/.dev.vars   # then fill in three random secrets
 npm run dev                         # builds tw.js, migrates local D1, serves http://localhost:8787
 npm test                            # token, collector, scoring and trap-script tests
@@ -115,7 +115,7 @@ To run it on your own domain, follow [docs/self-hosting.md](docs/self-hosting.md
 
 ### The ledger
 
-`GET /tw/ledger` returns the most recent visits and all-time totals. Each row has the time, origin (page, robots, llms), path, a coarse client family ("Chrome", "OpenAI", "curl"), how many traps fired, and whether the visit was caught. It never returns an IP, hash, user agent, session id or which trap fired, so it can't identify anyone or help tune a bot past the traps. A `you` flag marks the caller's own rows by comparing IP hashes on the server.
+`GET /tw/ledger` returns the most recent visits and all-time totals. Each row has the time, origin (page, robots, llms), path, a coarse client family ("Chrome", "OpenAI", "curl"), how many traps fired (never which, and never the behavior score), and whether the visit was caught. It never returns an IP, hash, user agent, session id or which trap fired, so it can't identify anyone or help tune a bot past the traps. A `you` flag marks the caller's own rows by comparing IP hashes on the server.
 
 ### Results
 

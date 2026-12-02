@@ -134,10 +134,10 @@ function plantHoneypotFields(token: string) {
   document.querySelectorAll<HTMLFormElement>("form[data-tattletale]").forEach((form) => {
     const wrapper = hiddenContainer();
     const label = document.createElement("label");
-    label.textContent = "Company website";
+    label.textContent = "Leave this field empty";
     const input = document.createElement("input");
     input.type = "text";
-    input.name = "company_website";
+    input.name = "tw_extra";
     input.autocomplete = "off";
     input.tabIndex = -1;
     label.appendChild(input);

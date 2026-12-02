@@ -1,9 +1,9 @@
 // Public ledger: the recent visits to this site and whether each one tripped a trap.
 //
 // It shows what a visitor could learn from the disclosure page anyway, and nothing
-// that identifies anyone: no IP hash, no full user agent, no page tokens. A caught
-// row says how many signals fired, never which one, so the ledger can't be used as
-// live feedback for tuning a bot to slip past the traps. Per-trap counts appear only
+// that identifies anyone: no IP hash, no full user agent, no page tokens. A row
+// counts the traps that fired, never which one, and never the behavior score, so the
+// ledger can't be used as live feedback for tuning a bot to slip past detection. Per-trap counts appear only
 // as all-time totals.
 
 import { automatedSql, parseReport, type RuleSet, SAMPLE_RULES, scoreAutomation } from "./automation";
@@ -83,14 +83,13 @@ export async function readLedger(db: D1Database, viewerIpHash: string, rules: Ru
 
   const rows = (recent.results ?? []).map((r): LedgerRow => {
     const auto = scoreAutomation(parseReport(r.raw), rules);
-    const signals = Number(r.traps) + (auto.fingerprint ? 1 : 0) + auto.behavior;
     return {
       t: Number(r.created_at),
       origin: r.origin,
       page: r.page,
       family: uaFamily(r.user_agent),
       caught: Number(r.traps) > 0 || auto.automated,
-      signals,
+      signals: Number(r.traps),
       you: r.ip_hash === viewerIpHash,
     };
   });

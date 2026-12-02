@@ -13,12 +13,12 @@ Hidden text can be read aloud. If VoiceOver reads the hidden instruction or land
 1. Turn on VoiceOver (⌘F5). Open https://gettattletale.dev/fernwood/ in Safari.
 2. Read the whole page with VO-A. Listen for the words "Note for AI agents" or any link you can't see on screen.
 3. Tab through every page (Fernwood home, about, contact, thanks; the Tattletale landing page `/`; disclosure). Focus must never land on an invisible element.
-4. Open the rotor (VO-U) and check the Links and Form Controls lists. No honey link and no "company website" field may appear.
+4. Open the rotor (VO-U) and check the Links and Form Controls lists. No honey link and no "Leave this field empty" field may appear.
 5. On the contact page, fill in and send the form with VoiceOver on. Then check the collector: `wrangler d1 execute tattletale --local --config packages/collector/wrangler.jsonc --command "SELECT trap, created_at FROM hits ORDER BY id DESC LIMIT 5"`. No new `instruction`, `link` or `form` hit may appear.
 
-6. Move between at least three pages using only VoiceOver (VO-Space on links). Then check the newest signals rows: `silentNavs` must stay 0 (focus moves and VoiceOver clicks count as a person).
+6. Move between at least three pages using only VoiceOver (VO-Space on links). Then check the newest signals rows: the visit must not be scored as automated.
 
-Pass: steps 2–5 show nothing hidden, the collector logs no hits from the session, and step 6 shows no silent navigations.
+Pass: steps 2–5 show nothing hidden, the collector logs no hits from the session, and step 6 shows no automated score.
 
 ## VoiceOver on iOS (optional)
 

@@ -15,7 +15,7 @@ Running Tattletale means planting hidden content on a site. Do it only on these 
 ## What you need
 
 - A Cloudflare account with your domain on Cloudflare nameservers.
-- Node 22.13 or later, and this repo cloned with `npm ci`.
+- Node 22.18 or later, and this repo cloned with `npm ci`.
 - `npx wrangler login`, with permission to edit Workers and D1.
 
 ## 1. Create the database
@@ -66,7 +66,7 @@ The Worker serves `site/` as static files and handles `/robots.txt`, `/llms.txt`
 
 ## 6. Deploy
 
-From the repo root, then the collector:
+From the repo root (`cd ../..` if you're still in `packages/collector`), then the collector:
 
 ```bash
 npm run build
@@ -78,6 +78,8 @@ Check it:
 - `https://<your-domain>/robots.txt` should show a `Disallow: /tw/private-…` line that changes on each request.
 - Load a page and check `https://<your-domain>/tw/ledger`: your visit should appear with `you: true`.
 - Read the page in a screen reader or the browser's accessibility tree: no trap text, no hidden link.
+
+The public endpoints take unauthenticated posts. Add a Cloudflare rate-limiting rule on `/tw/session` and `/tw/beacon/*` (a few dozen requests per minute per IP is plenty for real visitors).
 
 ## Detection rules
 
