@@ -10,16 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=1">
+  <link rel="canonical" href="https://gettattletale.dev/disclosure">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <div class="scan" aria-hidden="true"></div>
   <header class="bar">
     <a class="mark" href="/" aria-label="Tattletale home"><span class="dot" aria-hidden="true"></span>tattletale</a>
     <nav>
+      <a href="/#results">results</a>
       <a href="/#ledger">ledger</a>
-      <a href="/fernwood/">fernwood</a>
-      <a href="/disclosure.html" aria-current="page">disclosure</a>
+      <a href="/methodology">methodology</a>
+      <a href="/disclosure" aria-current="page">disclosure</a>
     </nav>
   </header>
   <main>
@@ -54,14 +56,21 @@
       <h2>Accessibility</h2>
       <p>Hidden trap elements are marked <code>aria-hidden</code> and kept out of the tab order so screen readers and keyboard
       users skip them. If you use assistive technology and heard a note meant for AI agents, please tell us; it is a bug.</p>
+
+      <h2 id="reporting">Reporting a problem</h2>
+      <p>Found a security issue, a privacy problem, or a trap that misbehaves? Email
+      <a href="mailto:hello@ethoic.com?subject=Tattletale%20report">hello@ethoic.com</a>. Please don't test against other
+      people's visits or try to read the collector's stored data. See also
+      <a href="/.well-known/security.txt">security.txt</a>. How results are measured: <a href="/methodology">methodology</a>.</p>
     </article>
   </main>
   <footer class="bar foot">
-    <span>tattletale · a research project by Ethoic Inc</span>
+    <span>tattletale · built by Jake Bowser · Ethoic Inc · <a href="mailto:hello@ethoic.com">hello@ethoic.com</a></span>
     <nav>
       <a href="/">home</a>
+      <a href="/methodology">methodology</a>
       <a href="/llms.txt">llms.txt</a>
-      <a href="/robots.txt">robots.txt</a>
+      <a href="/.well-known/security.txt">security.txt</a>
     </nav>
   </footer>
   <script src="/tw.js" defer></script>

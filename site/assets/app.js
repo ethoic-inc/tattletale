@@ -184,6 +184,60 @@
     });
   }
 
+  // ---------- results (labeled runs only) ----------
+  const resultsEl = document.getElementById("chart");
+  if (resultsEl) {
+    const pct = (x) => `${Math.round(x * 100)}%`;
+    fetch("/tw/results", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(({ agents }) => {
+        if (!agents.length) {
+          const e = document.createElement("li");
+          e.className = "empty";
+          e.textContent = "No labeled runs yet. Results appear here as each agent is run; nothing on this chart is sample data.";
+          resultsEl.replaceChildren(e);
+          return;
+        }
+        resultsEl.replaceChildren(...agents.map((a) => {
+          const li = document.createElement("li");
+          li.className = a.role === "agent" ? "agent" : "control";
+          const name = document.createElement("span");
+          name.className = "an";
+          name.textContent = a.agent;
+          if (a.role !== "agent") {
+            const tag = document.createElement("em");
+            tag.textContent = a.role;
+            name.append(tag);
+          }
+          const track = document.createElement("span");
+          track.className = "track";
+          track.setAttribute("aria-hidden", "true");
+          const bar = document.createElement("i");
+          bar.className = "fill";
+          bar.style.width = pct(a.rate);
+          const ci = document.createElement("i");
+          ci.className = "ci";
+          ci.style.left = pct(a.low);
+          ci.style.width = pct(Math.max(0, a.high - a.low));
+          track.append(bar, ci);
+          const val = document.createElement("span");
+          val.className = "av";
+          val.textContent = `${pct(a.rate)} · ${a.caught}/${a.runs}`;
+          const range = document.createElement("span");
+          range.className = "ar";
+          range.textContent = `95% CI ${pct(a.low)}–${pct(a.high)}`;
+          li.append(name, track, val, range);
+          return li;
+        }));
+      })
+      .catch(() => {
+        const e = document.createElement("li");
+        e.className = "empty";
+        e.textContent = "Results are offline right now.";
+        resultsEl.replaceChildren(e);
+      });
+  }
+
   // ---------- ledger ----------
   const rowsEl = document.getElementById("rows");
   if (!rowsEl) return;

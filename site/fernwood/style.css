@@ -17,3 +17,4 @@ button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent
 footer { border-top:1px solid var(--line); margin-top:48px; padding-top:16px; padding-bottom:32px; color:var(--muted); font-size:14px; }
 footer a { color:var(--muted); }
 .notice { background:#fff7e6; border:1px solid #f0d9a8; border-radius:10px; padding:12px 14px; font-size:14px; }
+.sr-only { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }

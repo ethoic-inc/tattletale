@@ -50,7 +50,8 @@ async function start() {
 
 function hiddenContainer(): HTMLElement {
   const el = document.createElement("div");
-  el.setAttribute("style", HIDDEN_STYLE);
+  // CSSOM, not a style attribute, so pages with a strict CSP (no inline styles) still work.
+  el.style.cssText = HIDDEN_STYLE;
   el.setAttribute("aria-hidden", "true");
   el.dataset.tattletale = "trap";
   return el;

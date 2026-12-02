@@ -13,7 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/site.css?v=1">
+  <link rel="canonical" href="https://gettattletale.dev/">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <canvas id="field" aria-hidden="true"></canvas>
@@ -24,10 +25,11 @@
       <span class="dot" aria-hidden="true"></span>tattletale
     </a>
     <nav>
+      <a href="#results">results</a>
       <a href="#ledger">ledger</a>
       <a href="#traps">traps</a>
-      <a href="#rules">rules</a>
-      <a href="/disclosure.html">disclosure</a>
+      <a href="/methodology">methodology</a>
+      <a href="/disclosure">disclosure</a>
     </nav>
   </header>
 
@@ -47,6 +49,16 @@
         <div><span class="n red" id="s-caught">—</span><span class="k">caught, not human</span></div>
         <div><span class="n" id="s-rate">—</span><span class="k">catch rate</span></div>
       </div>
+    </section>
+
+    <section id="results" class="grid-section" aria-labelledby="results-h">
+      <h2 id="results-h" class="sec"><span class="dim">00 /</span> results</h2>
+      <p class="sub">Share of each agent's labeled runs that acted on something only an agent could see. Bars are the
+      catch rate; the bracket is the 95% Wilson interval. Controls show the floor (a person) and the ceiling (a scripted
+      bot).</p>
+      <ol id="chart" class="chart" aria-label="Catch rate by agent"><li class="empty">loading…</li></ol>
+      <p class="fine">Labeled runs only, never the public traffic below. Which trap caught which agent stays in the
+      write-up. How runs are matched, what counts as caught, and the limits: <a href="/methodology">methodology</a>.</p>
     </section>
 
     <section id="ledger" class="panel" aria-labelledby="ledger-h">
@@ -97,7 +109,7 @@
       <div class="rules">
         <div><h3>harmless</h3><p>A trap only ever asks an agent to request a logging URL on this site. Never an action,
           never user data.</p></div>
-        <div><h3>disclosed</h3><p>Every page links to the <a href="/disclosure.html">disclosure</a>. Every trap response
+        <div><h3>disclosed</h3><p>Every page links to the <a href="/disclosure">disclosure</a>. Every trap response
           says what happened.</p></div>
         <div><h3>private</h3><p>IPs are stored only as keyed hashes. No cookies, no fingerprints, no personal data.</p></div>
         <div><h3>detection only</h3><p>Nothing here helps a bot get past detection. That's why the ledger never says
@@ -119,15 +131,16 @@
   </main>
 
   <footer class="bar foot">
-    <span>tattletale · a research project by Ethoic Inc</span>
+    <span>tattletale · built by Jake Bowser · Ethoic Inc · <a href="mailto:hello@ethoic.com">hello@ethoic.com</a></span>
     <nav>
-      <a href="/disclosure.html">disclosure</a>
-      <a href="/llms.txt">llms.txt</a>
-      <a href="/robots.txt">robots.txt</a>
+      <a href="/methodology">methodology</a>
+      <a href="/disclosure">disclosure</a>
+      <a href="mailto:hello@ethoic.com?subject=Tattletale%20report">read the report</a>
+      <a href="/.well-known/security.txt">security.txt</a>
     </nav>
   </footer>
 
-  <script src="/assets/app.js?v=1" defer></script>
+  <script src="/assets/app.js?v=3" defer></script>
   <script src="/tw.js" defer></script>
 </body>
 </html>

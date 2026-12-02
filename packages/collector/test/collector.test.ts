@@ -226,3 +226,56 @@ describe("uaFamily", async () => {
     expect(uaFamily("xyz secret-ish string")).toBe("Other");
   });
 });
+
+describe("GET /tw/results", () => {
+  const register = async (agent: string) => {
+    const res = await post("/tw/admin/runs", { agent }, { headers: { Authorization: "Bearer admin" } });
+    return ((await res.json()) as { id: string }).id;
+  };
+
+  it("reports per-agent catch rates from labeled runs only, with no per-trap detail", async () => {
+    // Each run on its own IP: file hits are matched to runs by hashed IP + time window.
+    const session = async (run: string, ip: string) =>
+      (await (await post("/tw/session", { page: "/fernwood/", run }, { ip })).json()) as { tokens: Record<string, string> };
+    const s1 = await session(await register("agent-a"), "192.0.2.1");
+    await call(`/tw/note-${s1.tokens.instruction}`, { ip: "192.0.2.1" });
+    await session(await register("agent-a"), "192.0.2.2"); // second run, not caught
+    await session(await register("human-control"), "192.0.2.3");
+    // A robots.txt hit from the human-control machine, inside its window, counts against it.
+    const robots = await (await call("/robots.txt", { ip: "192.0.2.3" })).text();
+    const token = /private-([a-z2-7]+)/.exec(robots)![1];
+    await call(`/tw/private-${token}/`, { ip: "192.0.2.3" });
+    await call(`/tw/note-${(await newSession()).tokens.link}`); // unlabeled visit: ignored
+
+    const body = (await (await call("/tw/results")).json()) as import("../src/results").Results;
+    const a = body.agents.find((r) => r.agent === "agent-a")!;
+    expect(a).toMatchObject({ role: "agent", runs: 2, caught: 1, rate: 0.5 });
+    expect(a.low).toBeGreaterThan(0);
+    expect(a.high).toBeLessThan(1);
+    expect(body.agents.find((r) => r.agent === "human-control")).toMatchObject({ role: "negative control", runs: 1, caught: 1 });
+    expect(JSON.stringify(body)).not.toMatch(/instruction|robots|llms|honey/);
+  });
+
+  it("is empty with no labeled runs", async () => {
+    await newSession();
+    const body = (await (await call("/tw/results")).json()) as import("../src/results").Results;
+    expect(body.agents).toEqual([]);
+  });
+});
+
+describe("wilson", async () => {
+  const { wilson } = await import("../src/results");
+  it("matches the Python analysis", () => {
+    const [low, high] = wilson(1, 2);
+    expect(low).toBeCloseTo(0.0945, 3);
+    expect(high).toBeCloseTo(0.9055, 3);
+    expect(wilson(0, 0)).toEqual([0, 0]);
+  });
+});
+
+it("sends security headers on Worker responses", async () => {
+  const res = await call("/tw/ledger");
+  expect(res.headers.get("Strict-Transport-Security")).toContain("max-age=");
+  expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(res.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+});

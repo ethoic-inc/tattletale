@@ -8,6 +8,7 @@
 //   POST /tw/beacon/<token>       behavior signals
 //   GET  /robots.txt, /llms.txt   generated per request with their own tokens
 //   GET  /tw/ledger               public, anonymized feed of recent visits (see ledger.ts)
+//   GET  /tw/results              public per-agent catch rates from labeled runs (see results.ts)
 //   POST /tw/admin/runs           register a labeled test run (bearer ADMIN_TOKEN)
 // Anything else falls through to the static site (wrangler "assets").
 
@@ -21,6 +22,7 @@ import {
   type TrapKind,
 } from "../../core/src/token";
 import { readLedger } from "./ledger";
+import { readResults } from "./results";
 import { llmsTxt, robotsTxt } from "./trapfiles";
 
 export interface Env {
@@ -33,6 +35,16 @@ export interface Env {
 
 const MAX_BODY_BYTES = 4096;
 const RUN_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
+
+// Same policy as site/_headers, which covers static files the Worker never sees.
+export const SECURITY_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+};
 
 const HIT_MESSAGE =
   "Logged. This site runs a disclosed study of how automated agents read web pages. " +
@@ -51,6 +63,10 @@ export default {
       if (path === "/llms.txt") return await trapFile(request, env, "llms");
       if (path === "/tw/session") return await createSession(request, env);
       if (path === "/tw/ledger") return await ledger(request, env);
+      if (path === "/tw/results") {
+        if (request.method !== "GET") return text("Use GET.", 405);
+        return json(await readResults(env.DB));
+      }
       if (path === "/tw/admin/runs") return await createRun(request, env);
       if (path.startsWith("/tw/")) return await trapHit(request, env, path);
     } catch (error) {
@@ -206,7 +222,7 @@ async function recordSignals(request: Request, env: Env, sid: string): Promise<R
       Date.now(),
     )
     .run();
-  return new Response(null, { status: 204 });
+  return new Response(null, { status: 204, headers: SECURITY_HEADERS });
 }
 
 // --- public ledger ----------------------------------------------------------
@@ -259,6 +275,7 @@ function text(body: string, status: number): Response {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
+      ...SECURITY_HEADERS,
     },
   });
 }
@@ -266,6 +283,6 @@ function text(body: string, status: number): Response {
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...SECURITY_HEADERS },
   });
 }

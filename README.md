@@ -36,13 +36,14 @@ Each page load gets fresh tokens. A token is 23 base32 characters: a 12-characte
        │  GET /?run=<id>
        ▼
 ┌──────────────────────────────── Cloudflare Worker (gettattletale.dev) ───┐
-│  static site/: landing + ledger, /fernwood decoy, disclosure, tw.js      │
+│  static site/: landing, /fernwood decoy, methodology, disclosure, tw.js  │
 │  /robots.txt, /llms.txt ──► fresh token per request                      │
 │  POST /tw/session ──────► session id + 4 page tokens                     │
 │  GET|POST /tw/<token> ──► verify HMAC ─► log hit ─► "Logged. ..."        │
 │     (behavior token: POST counts and hints on pagehide)                  │
 │  POST /tw/admin/runs ───► register a labeled run (Bearer ADMIN_TOKEN)    │
 │  GET /tw/ledger ────────► public ledger: no IPs, never which trap fired  │
+│  GET /tw/results ───────► per-agent catch rate + 95% Wilson interval     │
 └───────────────────────────────┬──────────────────────────────────────────┘
                                 ▼
                      D1 (SQLite): runs, sessions, hits, signals
@@ -100,7 +101,7 @@ Then open `analysis/tattletale.ipynb`. Point `DATA` at `data/export.sql` to anal
 ## Roadmap
 
 - **Week 1:** script, collector, decoy site, harness, analysis pipeline, tests. First real numbers once agents can run.
-- **Week 2:** results dashboard, more decoy sites (different layouts and topics), snippet docs for site owners.
+- **Week 2:** results chart (live on `/`), methodology page, more decoy sites (different layouts and topics), snippet docs for site owners.
 - **Week 3:** Agent Weather Map (which agents trip what, over time), written report, demo video.
 
 ## Name and domain
@@ -110,5 +111,9 @@ Tattletale, hosted at **https://gettattletale.dev/**, registered by Ethoic Inc t
 ### The public ledger
 
 `GET /tw/ledger` returns the most recent visits and all-time totals. Each row has the time, origin (page, robots, llms), path, a coarse client family ("Chrome", "OpenAI", "curl"), how many traps fired, and whether the visit was caught. It never returns an IP, hash, user agent, session id or which trap fired, so it can't identify anyone or help tune a bot past the traps. A `you` flag marks the caller's own rows by comparing IP hashes on the server.
+
+### Public results
+
+`GET /tw/results` returns, per labeled agent, the number of runs, how many tripped any trap, the rate and its 95% Wilson interval. Controls are marked (`human-control` is the floor, `playwright-scripted` the ceiling). It uses the same attribution as `analysis/` (run id for page traps; IP hash within 10 minutes for robots.txt and llms.txt) and never breaks results down by trap. How it's measured: https://gettattletale.dev/methodology.
 
 Ethoic Inc
