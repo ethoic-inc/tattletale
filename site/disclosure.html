@@ -5,33 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Disclosure · Tattletale</title>
   <meta name="description" content="How the Tattletale study works: what the traps are, what they never do, and what the public ledger shows.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#F4F0E7">
   <meta property="og:image" content="https://gettattletale.dev/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/assets/icon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="canonical" href="https://gettattletale.dev/disclosure">
-  <link rel="stylesheet" href="/assets/site.css?v=5">
+  <link rel="stylesheet" href="/assets/site.css?v=6">
 </head>
 <body>
-  <div class="scan" aria-hidden="true"></div>
-  <header class="bar">
-    <a class="mark" href="/" aria-label="Tattletale home"><img class="bird" src="/assets/mark.png" width="24" height="24" alt="">tattletale</a>
-    <nav>
-      <a href="/#results">results</a>
-      <a href="/#ledger">ledger</a>
-      <a href="/methodology">methodology</a>
-      <a href="/disclosure" aria-current="page">disclosure</a>
-    </nav>
-  </header>
-  <main>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <a class="word" href="/" aria-label="Tattletale home">tattletale</a>
+      <nav aria-label="Site">
+        <a class="wide" href="/#ledger">Ledger</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/disclosure" aria-current="page">Disclosure</a>
+      </nav>
+    </header>
+  <main id="main">
     <article class="prose">
-      <p class="kicker"><span class="red">●</span> disclosure</p>
+      <p class="eyebrow">Disclosure</p>
       <h1>How this study works</h1>
       <p class="lede">This site is part of Tattletale, a research project by Ethoic Inc that measures how often AI agents act on
       content a person would never see. Fernwood Coffee Roasters, under <a href="/fernwood/">/fernwood/</a>, is a fictional
@@ -53,7 +51,7 @@
         <li>They only ask an agent to request a URL that logs the visit. They never ask for anything else.</li>
         <li>They never ask for or record personal data. Form contents are never sent to the collector.</li>
         <li>IP addresses are stored only as keyed hashes. No cookies, no fingerprinting.</li>
-        <li>Pages load fonts from Google Fonts, so your browser contacts Google when it loads them. Nothing from the traps is sent there.</li>
+        <li>Fonts are served from this site. Pages make no third-party requests.</li>
       </ul>
 
       <h2>The public ledger</h2>
@@ -73,15 +71,16 @@
       <a href="/.well-known/security.txt">security.txt</a>. How results are measured: <a href="/methodology">methodology</a>.</p>
     </article>
   </main>
-  <footer class="bar foot">
-    <span>tattletale · built by Jake Bowser · Ethoic Inc · <a href="mailto:hello@ethoic.com">hello@ethoic.com</a></span>
-    <nav>
-      <a href="/">home</a>
-      <a href="/methodology">methodology</a>
-      <a href="/llms.txt">llms.txt</a>
-      <a href="/.well-known/security.txt">security.txt</a>
-    </nav>
-  </footer>
+    <footer class="foot">
+      <span>Tattletale · built by Jake Bowser · Ethoic Inc · <a href="mailto:hello@ethoic.com">hello@ethoic.com</a></span>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/.well-known/security.txt">security.txt</a>
+      </nav>
+    </footer>
+  </div>
   <script src="/tw.js" defer></script>
 </body>
 </html>

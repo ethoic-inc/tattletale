@@ -1,347 +1,392 @@
-// Tattletale landing page: the glyph field behind the page and the live ledger.
-// Decorative only: the canvas is aria-hidden and the ledger is plain DOM.
+// Tattletale landing page: the Motion toggle, the ledger and the results table.
+// The page reads without this script: the ledger ships as a labeled sample grid and the results say where they come from.
+// The ledger animation is adapted from the Ethoic journal's activity ledger (reveal, hex scramble, a lens that tours the busiest cells).
 (() => {
   "use strict";
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const GLYPHS = "@%#*+=-:. ";
-  const SCRAMBLE = "▓▒░#%&@$!?/\\|<>{}[]01アイウエオカキクケコ";
+  const root = document.documentElement;
+  const MOTION_KEY = "tattletale-motion";
+  const MOTION_EVENT = "tattletale:motionchange";
+  const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // ---------- glyph field ----------
-  const field = (() => {
-    const canvas = document.getElementById("field");
-    if (!canvas) return { pulse() {} };
-    const ctx = canvas.getContext("2d");
-    const TOKENS = [
-      "<|endoftext|>", "▁the", "▁agent", "logprob -0.03", "<|im_start|>", "assistant", "[INST]", "</s>",
-      "tool_call", "GET /tw/", "▁ignore", "▁human?", "p=0.997", "top_k 40", "▁hidden", "aria-hidden",
-      "temperature 0.7", "<think>", "▁read", "0x7f3a", "##ing", "▁not", "▁seen", "user-agent", "webdriver",
-      "robots.txt", "llms.txt", "▁logged", "▁caught", "EOS", "<pad>", "Ġthe", "token 50256",
-    ];
-    let W = 0, H = 0, cw = 0, ch = 0, cols = 0, rows = 0, dpr = 1;
-    let grid = [], tokens = [], tears = [];
-    let px = 0.5, py = 0.4, tx = 0.5, ty = 0.4; // gaze, eased
-    let pulseAt = -1e9, t0 = performance.now(), last = 0;
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = innerWidth; H = innerHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const fs = W < 640 ? 11 : 13;
-      ctx.font = `400 ${fs}px "Geist Mono", ui-monospace, Menlo, monospace`;
-      ctx.textBaseline = "top";
-      cw = Math.ceil(ctx.measureText("M").width); ch = Math.round(fs * 1.35);
-      cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
-      grid = new Array(cols * rows);
-    }
-
-    function hash(x, y, s) {
-      let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
-      h = (h ^ (h >>> 13)) * 1274126177;
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-    }
-
-    function spawnToken(now) {
-      const text = TOKENS[(Math.random() * TOKENS.length) | 0];
-      tokens.push({
-        text, c: (Math.random() * Math.max(1, cols - text.length)) | 0, r: (Math.random() * rows) | 0,
-        born: now, life: 2200 + Math.random() * 3200, red: Math.random() < 0.12,
-      });
-    }
-
-    function frame(now) {
-      requestAnimationFrame(frame);
-      if (now - last < 50) return; // ~20 fps is plenty for a glyph field
-      last = now;
-      draw(now);
-    }
-
-    function draw(now) {
-      const t = (now - t0) / 1000;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = Math.max(0.35, 1 - scrollY / (H * 1.1)); // recede behind content once scrolled
-      px += (tx - px) * 0.08; py += (ty - py) * 0.08;
-
-      // Eye geometry, in cells. Right side on wide screens, centered and faint on phones.
-      const wide = W >= 900;
-      const ecx = wide ? cols * 0.72 : cols * 0.5;
-      const ecy = wide ? rows * 0.36 : rows * 0.3;
-      const ew = Math.min(cols * (wide ? 0.22 : 0.42), 46);
-      const eh = ew * 0.46 * (cw / ch);
-      const blink = (t % 7.3) > 7.12 ? Math.max(0.05, Math.abs(((t % 7.3) - 7.21) / 0.09)) : 1;
-      const ir = eh * 0.62, pr = ir * 0.42;
-      const icx = ecx + (px - 0.5) * ew * 0.55;
-      const icy = ecy + (py - 0.5) * eh * 0.5;
-      const sincePulse = (now - pulseAt) / 1000;
-      const pulse = sincePulse < 2.4 ? 1 - sincePulse / 2.4 : 0;
-      const aspect = ch / cw;
-      const ek = wide ? 1 : 0.4; // behind the headline on narrow screens, keep the eye faint
-
-      const tearRows = new Map();
-      for (const tr of tears) for (let r = tr.r; r < tr.r + tr.h; r++) tearRows.set(r, tr.dx);
-
-      for (let r = 0; r < rows; r++) {
-        const dx = tearRows.get(r) || 0;
-        for (let c = 0; c < cols; c++) {
-          const sc = c - dx;
-          // background: sparse drifting dust
-          const n = hash(sc, r + ((t * 0.6) | 0), 7);
-          let g = "", alpha = 0, red = false;
-          if (n > 0.985) { g = GLYPHS[6 + ((n * 1000) | 0) % 3]; alpha = 0.16; }
-          // eye: almond lid
-          const ex = (sc - ecx) / ew, ey = ((r - ecy) * aspect) / (eh * aspect);
-          const lid = (1 - ex * ex) * blink;
-          if (Math.abs(ex) <= 1) {
-            const d = Math.abs(ey) - lid;
-            if (Math.abs(d) < 0.07) { g = Math.abs(ex) > 0.8 ? "~" : "-"; alpha = 0.6; }
-            else if (d < 0) {
-              // inside the eye
-              const ix = sc - icx, iy = (r - icy) * aspect;
-              const rr = Math.sqrt(ix * ix + iy * iy) / aspect;
-              if (rr < pr * (1 + pulse * 0.35)) {
-                g = "@"; red = true; alpha = 0.55 + pulse * 0.45;
-              } else if (rr < ir) {
-                const ang = Math.atan2(iy, ix);
-                const stria = 0.5 + 0.5 * Math.sin(ang * 14 + t * 0.6);
-                const idx = Math.min(5, Math.floor((1 - rr / ir) * 3 + stria * 3));
-                g = GLYPHS[idx]; alpha = 0.32 + 0.25 * stria;
-                red = pulse > 0.2 && stria > 0.7;
-              } else if (hash(sc, r, 3) > 0.7) {
-                g = "."; alpha = 0.18;
-              }
-              // specular glint
-              if (Math.abs(ix + pr * 0.5 * aspect) < 0.9 && Math.abs(iy + pr * 0.6 * aspect) < 0.9) { g = "o"; red = false; alpha = 0.9; }
-            }
-            if (d < 0.07) alpha *= ek;
-          }
-          grid[r * cols + c] = g ? { g, a: alpha, red } : null;
-        }
-      }
-
-      // LLM artifacting: tokens surface, glow, and decay
-      if (!reduce && Math.random() < 0.08 && tokens.length < 14) spawnToken(now);
-      tokens = tokens.filter((k) => now - k.born < k.life);
-      for (const k of tokens) {
-        const p = (now - k.born) / k.life;
-        const a = Math.sin(Math.PI * p) * (k.red ? 0.7 : 0.38);
-        const shown = Math.ceil(k.text.length * Math.min(1, p * 4));
-        for (let i = 0; i < shown; i++) {
-          const c = k.c + i; if (c >= cols || k.r >= rows) break;
-          const ch_ = i === shown - 1 && p < 0.25 ? SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0] : k.text[i];
-          grid[k.r * cols + c] = { g: ch_, a, red: k.red };
-        }
-      }
-
-      // tears: brief horizontal displacement bands
-      if (!reduce && Math.random() < 0.025) tears.push({ r: (Math.random() * rows) | 0, h: 1 + ((Math.random() * 3) | 0), dx: ((Math.random() - 0.5) * 18) | 0, until: now + 90 + Math.random() * 220 });
-      tears = tears.filter((x) => x.until > now);
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cell = grid[r * cols + c];
-          if (!cell) continue;
-          ctx.fillStyle = cell.red ? `rgba(255,42,42,${cell.a})` : `rgba(245,245,245,${cell.a})`;
-          ctx.fillText(cell.g, c * cw, r * ch);
-        }
-      }
-    }
-
-    addEventListener("resize", resize);
-    if (reduce) addEventListener("scroll", () => draw(performance.now()), { passive: true });
-    addEventListener("pointermove", (e) => { tx = e.clientX / W; ty = e.clientY / H; }, { passive: true });
-    resize();
-    if (reduce) { draw(performance.now()); addEventListener("resize", () => draw(performance.now())); }
-    else requestAnimationFrame(frame);
-    if (document.fonts) document.fonts.ready.then(() => { resize(); if (reduce) draw(performance.now()); });
-    return { pulse() { pulseAt = performance.now(); if (reduce) draw(pulseAt); } };
-  })();
-
-  // ---------- decode effect ----------
-  function decode(el, finalText, ms = 900) {
-    if (reduce) { el.textContent = finalText; return; }
-    const start = performance.now();
-    const step = (now) => {
-      const p = Math.min(1, (now - start) / ms);
-      const fixed = Math.floor(finalText.length * p);
-      let out = finalText.slice(0, fixed);
-      for (let i = fixed; i < finalText.length; i++) {
-        out += finalText[i] === " " ? " " : SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0];
-      }
-      el.textContent = out;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+  // ---------- Motion toggle ----------
+  function storedMotionOff() {
+    try { return localStorage.getItem(MOTION_KEY) === "off"; } catch { return false; }
   }
-
-  const h1 = document.querySelector("h1");
-  if (h1) {
-    const lines = [...h1.querySelectorAll("[data-decode]")];
-    h1.setAttribute("aria-label", lines.map((l) => l.textContent.trim()).join(" "));
-    lines.forEach((l, i) => {
-      l.setAttribute("aria-hidden", "true");
-      const text = l.textContent.trim();
-      setTimeout(() => decode(l, text, 700 + i * 250), i * 180);
+  if (storedMotionOff()) root.classList.add("motion-off");
+  const toggle = document.querySelector("[data-motion-toggle]");
+  function paintToggle() {
+    if (!toggle) return;
+    const reduced = reducedQuery.matches;
+    const off = reduced || root.classList.contains("motion-off");
+    toggle.disabled = reduced;
+    toggle.setAttribute("aria-pressed", String(!off));
+    toggle.textContent = off ? "Motion off" : "Motion on";
+    toggle.title = reduced ? "Your system asks for reduced motion" : "";
+  }
+  if (toggle) {
+    toggle.hidden = false;
+    paintToggle();
+    toggle.addEventListener("click", () => {
+      const off = !root.classList.contains("motion-off");
+      root.classList.toggle("motion-off", off);
+      try { localStorage.setItem(MOTION_KEY, off ? "off" : "on"); } catch { /* storage blocked */ }
+      paintToggle();
+      dispatchEvent(new Event(MOTION_EVENT));
     });
   }
+  reducedQuery.addEventListener?.("change", () => { paintToggle(); dispatchEvent(new Event(MOTION_EVENT)); });
+  const moving = () => !reducedQuery.matches && !root.classList.contains("motion-off") && !document.hidden;
 
-  // ---------- results (labeled runs only) ----------
-  // Two charts from one fetch: runs that followed a trap, and runs detected as automated
-  // (fingerprint or input behavior). Neither says which trap or signal fired.
-  const charts = [
-    [document.getElementById("chart"), (a) => [a.rate, a.low, a.high, a.caught]],
-    [document.getElementById("chart-auto"), (a) => [a.autoRate, a.autoLow, a.autoHigh, a.automated]],
-  ].filter(([el]) => el);
-  if (charts.length) {
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const hm = (t) => { const d = new Date(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+  const pathOf = (r) => r.origin === "robots" ? "/robots.txt" : r.origin === "llms" ? "/llms.txt" : (r.page || "/");
+
+  // ---------- Results (labeled runs only) ----------
+  const resultsBody = document.getElementById("results-body");
+  if (resultsBody) {
     const pct = (x) => `${Math.round(x * 100)}%`;
-    const note = (el, text) => {
-      const e = document.createElement("li");
-      e.className = "empty";
-      e.textContent = text;
-      el.replaceChildren(e);
+    const note = (text) => {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 3;
+      td.className = "empty";
+      td.textContent = text;
+      tr.append(td);
+      resultsBody.replaceChildren(tr);
     };
+    const figure = (hits, runs, low, high) => {
+      const td = document.createElement("td");
+      td.textContent = `${hits} of ${runs}`;
+      const s = document.createElement("small");
+      s.textContent = `95%: ${pct(low)}–${pct(high)}`;
+      td.append(s);
+      return td;
+    };
+    const roleName = { "human-control": "control: a person", "playwright-scripted": "control: scripted bot" };
     fetch("/tw/results", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(({ agents }) => {
-        for (const [el, pick] of charts) {
-          if (!agents.length) {
-            note(el, "No labeled runs yet. Results appear here as each agent is run; nothing on this chart is sample data.");
-            continue;
+        if (!agents.length) return note("No labeled runs yet. Results appear here as each agent is run.");
+        resultsBody.replaceChildren(...agents.map((a) => {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th");
+          th.scope = "row";
+          th.textContent = a.agent;
+          if (a.role !== "agent") {
+            const tag = document.createElement("small");
+            tag.textContent = roleName[a.role] || a.role;
+            th.append(tag);
           }
-          el.replaceChildren(...agents.map((a) => {
-            const [rate, low, high, hits] = pick(a);
-            const li = document.createElement("li");
-            li.className = a.role === "agent" ? "agent" : "control";
-            const name = document.createElement("span");
-            name.className = "an";
-            name.textContent = a.agent;
-            if (a.role !== "agent") {
-              const tag = document.createElement("em");
-              tag.textContent = a.role;
-              name.append(tag);
-            }
-            const track = document.createElement("span");
-            track.className = "track";
-            track.setAttribute("aria-hidden", "true");
-            const bar = document.createElement("i");
-            bar.className = "fill";
-            bar.style.width = pct(rate);
-            const ci = document.createElement("i");
-            ci.className = "ci";
-            ci.style.left = pct(low);
-            ci.style.width = pct(Math.max(0, high - low));
-            track.append(bar, ci);
-            const val = document.createElement("span");
-            val.className = "av";
-            val.textContent = `${pct(rate)} · ${hits}/${a.runs}`;
-            const range = document.createElement("span");
-            range.className = "ar";
-            range.textContent = `95% CI ${pct(low)}–${pct(high)}`;
-            li.append(name, track, val, range);
-            return li;
-          }));
-        }
+          tr.append(th, figure(a.caught, a.runs, a.low, a.high), figure(a.automated, a.runs, a.autoLow, a.autoHigh));
+          return tr;
+        }));
       })
-      .catch(() => charts.forEach(([el]) => note(el, "Results are offline right now.")));
+      .catch(() => note("Results are offline right now."));
   }
 
-  // ---------- ledger ----------
-  const rowsEl = document.getElementById("rows");
-  if (!rowsEl) return;
-  const statusEl = document.getElementById("l-status");
-  const seen = new Set();
-  let first = true;
+  // ---------- Ledger ----------
+  const fig = document.querySelector("[data-ledger]");
+  if (!fig) return;
+  const cellsEl = fig.querySelector(".ledger__cells");
+  const frame = fig.querySelector(".ledger__frame");
+  const lens = fig.querySelector(".ledger__lens");
+  const readout = fig.querySelector(".ledger__readout");
+  const status = fig.querySelector(".ledger__status");
+  const totalVisits = fig.querySelector("[data-total=visits]");
+  const totalCaught = fig.querySelector("[data-total=caught]");
+  const cells = Array.from(cellsEl.children);
+  const N = cells.length;
 
-  const pad = (n) => String(n).padStart(2, "0");
-  const hms = (t) => { const d = new Date(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
-  const pathOf = (r) => r.origin === "robots" ? "/robots.txt" : r.origin === "llms" ? "/llms.txt" : (r.page || "/");
+  const DWELL = 2.6, GLIDE = 5.5, FOLLOW = 22, REVEAL = 1.4, SETTLE = 40;
+  const HEX = "0123456789abcdef";
+  const FIELD = "··········/\\";
+  const rnd = (s) => s[(Math.random() * s.length) | 0];
 
-  function countTo(el, value, suffix = "") {
-    const from = Number(el.dataset.v || 0);
-    el.dataset.v = value;
-    if (reduce || from === value) { el.textContent = value.toLocaleString() + suffix; return; }
-    const start = performance.now();
-    const step = (now) => {
-      const p = Math.min(1, (now - start) / 800);
-      const v = from + (value - from) * (1 - Math.pow(1 - p, 3));
-      el.textContent = (suffix ? v.toFixed(1) : Math.round(v).toLocaleString()) + suffix;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+  // One entry per cell, oldest first. kind: 0 open slot, 1 visit, 2 caught (automation), 3 caught (trap), 4 you.
+  let meta = [];
+  let sample = true;
+  const under = new Set();
+
+  function hashHex(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return HEX[(h >>> 0) % 16];
+  }
+  const kindOf = (r) => (r.you ? 4 : r.caught ? (r.signals > 0 ? 3 : 2) : 1);
+  const classFor = (kind) => ["", "l2", "s l3", "s l5", "you"][kind];
+  const glyphFor = (m) => (m.kind === 0 ? "·" : m.kind === 4 ? "@" : m.hex);
+
+  // rows arrive newest first, as /tw/ledger returns them.
+  function load(rows, visits) {
+    const oldestFirst = rows.slice(0, N).reverse();
+    meta = cells.map((_, i) => {
+      const r = oldestFirst[i];
+      if (!r) return { kind: 0 };
+      return { kind: kindOf(r), hex: hashHex(`${r.t}|${r.family}|${pathOf(r)}`), n: visits - (oldestFirst.length - 1 - i), r };
+    });
+  }
+  function paint(i) {
+    const el = cells[i], m = meta[i];
+    el.className = classFor(m.kind) + (el.classList.contains("is-pending") ? " is-pending" : "") + (under.has(i) ? " is-under" : "");
+    el.dataset.g = glyphFor(m);
+  }
+  function describe(i) {
+    const m = meta[i];
+    if (!m) return "";
+    if (m.kind === 0) return "Open slot: the next visits land here.";
+    const r = m.r;
+    return `${sample ? "Sample · " : ""}#${pad(m.n, 5)} · ${hm(r.t)} utc · ${r.family} · ${pathOf(r)} · ${r.caught ? "caught" : "no trap"}${r.you ? " · you" : ""}`;
   }
 
-  function cell(cls, text) {
-    const s = document.createElement("span");
-    s.setAttribute("role", "cell");
-    if (cls) s.className = cls;
-    s.textContent = text;
-    return s;
+  // Seed from the sample shipped in the page.
+  try {
+    const seed = JSON.parse(fig.querySelector(".ledger__data").textContent);
+    load(seed.rows, seed.rows.length);
+  } catch {
+    meta = cells.map(() => ({ kind: 0 }));
   }
 
-  function render(data) {
-    const { totals, rows } = data;
-    countTo(document.getElementById("s-visits"), totals.visits);
-    countTo(document.getElementById("s-caught"), totals.caught);
-    const rate = totals.visits ? (100 * totals.caught) / totals.visits : 0;
-    countTo(document.getElementById("s-rate"), Math.round(rate * 10) / 10, "%");
+  // ---------- Geometry and the tour ----------
+  let pos = [];   // cell centers relative to the frame
+  let lensR = 60; // reach of the magnifier, px
+  function measure() {
+    pos = cells.map((el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2]);
+    lensR = lens.offsetWidth * 0.75 || 60;
+  }
+  let stops = [];
+  function plan() {
+    // DOM order is column-major on wide screens and row-major on phones.
+    const byRow = getComputedStyle(cellsEl).gridAutoFlow.startsWith("row");
+    const grid = (i) => (byRow ? [i % 12, Math.floor(i / 12)] : [Math.floor(i / 12), i % 12]);
+    const weight = [0, 1, 3, 4, 5];
+    const ranked = meta.map((m, i) => [i, weight[m.kind]]).filter(([, w]) => w > 1).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+    const picked = [];
+    for (const [i] of ranked) {
+      const [x, y] = grid(i);
+      if (picked.every((j) => { const [u, v] = grid(j); return Math.hypot(x - u, y - v) > 5; })) picked.push(i);
+      if (picked.length === 8) break;
+    }
+    if (!picked.length) {
+      const visits = meta.map((m, i) => (m.kind ? i : -1)).filter((i) => i >= 0);
+      const pool = visits.length ? visits : cells.map((_, i) => i);
+      for (let k = 1; k <= 4; k++) picked.push(pool[Math.floor((pool.length * k) / 5)]);
+    }
+    stops = [...new Set(picked)].sort((a, b) => a - b);
+  }
+  function peak() {
+    const you = meta.findIndex((m) => m.kind === 4);
+    if (you >= 0) return you;
+    for (let i = meta.length - 1; i >= 0; i--) if (meta[i].kind === 3) return i;
+    return stops[0] ?? 0;
+  }
 
-    if (!rows.length) {
-      rowsEl.innerHTML = "";
-      const e = document.createElement("div");
-      e.className = "empty";
-      e.textContent = "No visits yet. Yours will be the first row.";
-      rowsEl.append(e);
+  // ---------- The lens ----------
+  const L = { x: 0, y: 0, vx: 0, vy: 0 };
+  let shown = -1;
+  function magnify() {
+    const touched = new Set();
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < N; i++) {
+      const d = Math.hypot(pos[i][0] - L.x, pos[i][1] - L.y);
+      if (d >= lensR) continue;
+      const f = 1 - d / lensR;
+      const el = cells[i];
+      el.style.setProperty("--z", (1 + 0.85 * f * f).toFixed(3));
+      el.style.setProperty("--lift", (0.65 * f).toFixed(3));
+      if (!under.has(i)) { under.add(i); el.classList.add("is-under"); }
+      touched.add(i);
+      if (d < bd) { bd = d; best = i; }
+    }
+    for (const i of under) {
+      if (touched.has(i)) continue;
+      under.delete(i);
+      const el = cells[i];
+      el.classList.remove("is-under");
+      el.style.removeProperty("--z");
+      el.style.removeProperty("--lift");
+    }
+    lens.style.transform = `translate(${L.x.toFixed(1)}px, ${L.y.toFixed(1)}px)`;
+    if (best !== -1 && best !== shown) { shown = best; readout.textContent = describe(best); }
+  }
+  function place(i) {
+    if (!pos[i]) return;
+    L.x = pos[i][0]; L.y = pos[i][1]; L.vx = L.vy = 0;
+    fig.classList.add("is-lensing");
+    shown = -1;
+    magnify();
+  }
+  const rest = () => place(peak());
+
+  // ---------- Reveal, scramble and the loop ----------
+  let visible = false, ready = false, revealed = false, revealing = false, revealT = 0;
+  let stop = 0, arrivedAt = -1, pointer = null, resumeAt = 0, raf = 0, last = 0, busyT = 0, idleT = 0;
+
+  function revealNow() {
+    revealing = false; revealed = true;
+    cells.forEach((el, i) => { el.classList.remove("is-pending"); paint(i); });
+  }
+  function startReveal() {
+    if (revealed || revealing) return;
+    if (!moving()) { revealNow(); rest(); return; }
+    revealing = true; revealT = 0;
+    kick();
+  }
+  function stepReveal(dt) {
+    const before = Math.floor((revealT / REVEAL) * N);
+    revealT += dt;
+    const now = Math.min(N, Math.floor((revealT / REVEAL) * N));
+    for (let k = before; k < now; k++) {
+      cells[k].classList.remove("is-pending");
+      if (meta[k].kind && meta[k].kind !== 4) cells[k].dataset.g = rnd(HEX);
+    }
+    for (let k = Math.max(0, before - SETTLE); k < Math.max(0, now - SETTLE); k++) paint(k);
+    if (now >= N) revealNow();
+  }
+  function scramble(dt) {
+    busyT += dt; idleT += dt;
+    if (busyT >= 0.14) {
+      busyT = 0;
+      for (let n = 0; n < 4; n++) {
+        const i = (Math.random() * N) | 0, m = meta[i];
+        if (m.kind >= 1 && m.kind <= 3) { m.hex = rnd(HEX); cells[i].dataset.g = m.hex; }
+      }
+    }
+    if (idleT >= 0.32) {
+      idleT = 0;
+      for (let n = 0; n < 3; n++) {
+        const i = (Math.random() * N) | 0;
+        if (meta[i].kind === 0) cells[i].dataset.g = rnd(FIELD);
+      }
+    }
+  }
+  function frameStep(t) {
+    raf = 0;
+    if (!visible || !moving()) { last = 0; return; }
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
+    last = t;
+    const secs = t / 1000;
+    if (revealing) stepReveal(dt);
+    if (revealed) {
+      scramble(dt);
+      let to = [L.x, L.y], w = GLIDE;
+      if (pointer) { to = pointer; w = FOLLOW; }
+      else if (secs >= resumeAt && stops.length) {
+        to = pos[stops[stop % stops.length]] || to;
+        const near = Math.hypot(to[0] - L.x, to[1] - L.y) < 1.5 && Math.hypot(L.vx, L.vy) < 4;
+        if (near && arrivedAt < 0) arrivedAt = secs;
+        if (arrivedAt >= 0 && secs - arrivedAt > DWELL) { stop = (stop + 1) % stops.length; arrivedAt = -1; }
+      }
+      // Critically damped spring toward the target.
+      L.vx += (w * w * (to[0] - L.x) - 2 * w * L.vx) * dt;
+      L.vy += (w * w * (to[1] - L.y) - 2 * w * L.vy) * dt;
+      L.x += L.vx * dt; L.y += L.vy * dt;
+      fig.classList.add("is-lensing", "is-alive");
+      magnify();
+    }
+    kick();
+  }
+  function kick() { if (!raf && visible && moving()) raf = requestAnimationFrame(frameStep); }
+
+  function onMotion() {
+    if (moving()) {
+      if (revealed) { fig.classList.add("is-alive"); kick(); }
+      else if (visible && ready) startReveal();
       return;
     }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    last = 0;
+    fig.classList.remove("is-alive");
+    if (!revealed) {
+      // Show the grid at once; nothing waits for a reveal that won't play.
+      revealNow();
+    }
+    meta.forEach((m, i) => { if (m.kind === 0) cells[i].dataset.g = "·"; });
+    if (!pointer) rest();
+  }
+  addEventListener(MOTION_EVENT, onMotion);
+  document.addEventListener("visibilitychange", onMotion);
 
-    let newCaught = false;
-    const frag = document.createDocumentFragment();
-    rows.forEach((r, i) => {
-      const key = `${r.t}|${r.family}|${r.origin}|${r.page}`;
-      const fresh = !seen.has(key);
-      seen.add(key);
-      const tr = document.createElement("div");
-      tr.setAttribute("role", "row");
-      tr.className = "tr" + (r.caught ? " caught" : "") + (fresh && !first ? " fresh" : "");
-      const ord = cell("ord", String(totals.visits - i).padStart(5, "0"));
-      const client = cell("cl", "");
-      const nm = document.createElement("span");
-      nm.className = "nm";
-      nm.textContent = r.family;
-      client.append(nm);
-      if (r.you) {
-        const you = document.createElement("span");
-        you.className = "you";
-        you.textContent = "you";
-        client.append(you);
-      }
-      const verdictText = r.caught ? "CAUGHT" : "NO TRAP";
-      const verdict = cell("verdict", verdictText);
-      verdict.title = r.caught ? "Tripped a trap or behaved like automation" : "No trap tripped";
-      tr.append(ord, cell("tm", hms(r.t)), client, cell("pg hide-s", pathOf(r)), cell("sg", r.signals ? `×${r.signals}` : "—"), verdict);
-      if (fresh && !first) {
-        decode(verdict, verdictText, 800);
-        if (r.caught) newCaught = true;
-      }
-      frag.append(tr);
-    });
-    rowsEl.replaceChildren(frag);
-    if (newCaught || (first && rows[0]?.caught)) field.pulse();
-    first = false;
+  // Pointer or touch takes the lens; the tour resumes after release.
+  function local(e) {
+    const b = frame.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top];
+  }
+  function follow(e) {
+    if (!revealed) return;
+    pointer = local(e);
+    if (moving()) kick();
+    else { L.x = pointer[0]; L.y = pointer[1]; fig.classList.add("is-lensing"); magnify(); }
+  }
+  function release(delay) {
+    pointer = null;
+    resumeAt = performance.now() / 1000 + delay;
+    arrivedAt = -1;
+    if (!moving() && revealed) setTimeout(() => { if (!pointer && !moving()) rest(); }, delay * 1000);
+  }
+  cellsEl.addEventListener("pointermove", follow);
+  cellsEl.addEventListener("pointerdown", follow);
+  cellsEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") release(1.2); });
+  cellsEl.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") release(4); });
+  cellsEl.addEventListener("pointercancel", () => release(4));
+
+  let resizeT = 0;
+  addEventListener("resize", () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => { measure(); plan(); stop = 0; arrivedAt = -1; if (revealed && !moving()) rest(); }, 150);
+  });
+
+  function setVisible(v) {
+    visible = v;
+    if (!v) return;
+    if (ready) startReveal();
+    kick();
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => setVisible(entries.some((e) => e.isIntersecting)), { threshold: 0.15 }).observe(fig);
+  } else {
+    const check = () => { const b = fig.getBoundingClientRect(); setVisible(b.top < innerHeight && b.bottom > 0); };
+    addEventListener("scroll", check, { passive: true });
+    check();
   }
 
+  measure();
+  plan();
+  // Hide the grid until its reveal, only when the reveal will play.
+  if (moving()) cells.forEach((el) => el.classList.add("is-pending"));
+
+  // ---------- Live data ----------
+  const fmt = new Intl.NumberFormat("en-US");
+  function becomeReady() {
+    if (ready) return;
+    ready = true;
+    if (visible) startReveal();
+    else if (!moving()) { revealNow(); rest(); }
+  }
   async function poll() {
     try {
       const res = await fetch("/tw/ledger", { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
-      render(await res.json());
-      statusEl.textContent = `live · updated ${hms(Date.now())} utc`;
+      const { totals, rows } = await res.json();
+      sample = false;
+      load(rows, totals.visits);
+      if (revealed) cells.forEach((_, i) => paint(i));
+      plan();
+      if (stop >= stops.length) stop = 0;
+      shown = -1;
+      totalVisits.textContent = fmt.format(totals.visits);
+      totalCaught.textContent = fmt.format(totals.caught);
+      status.classList.remove("is-sample");
+      status.textContent = rows.length
+        ? `Live · last ${fmt.format(Math.min(rows.length, N))} visits · updated ${hm(Date.now())} utc`
+        : "Live · no visits yet. Yours will be the first.";
+      if (revealed && !moving() && !pointer) rest();
     } catch {
-      statusEl.textContent = "ledger offline, retrying";
+      if (sample) status.textContent = "Sample data. The live ledger is offline right now.";
     }
+    becomeReady();
   }
-
-  // Let the trap script register this visit first, so the viewer sees their own row.
-  setTimeout(poll, 1200);
-  setInterval(() => { if (!document.hidden) poll(); }, 8000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  // Let the trap script register this visit first, so the viewer can find their own cell.
+  setTimeout(poll, 900);
+  setTimeout(becomeReady, 2500);
+  setInterval(() => { if (visible && !document.hidden) poll(); }, 25000);
 })();
