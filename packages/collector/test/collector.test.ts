@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import worker, { sanitizeSignals, tokenFromPath, type Env } from "../src/index";
 import { issueToken, matchToken, TOKEN_LENGTH } from "../../core/src/token";
 import { createTestDb } from "./d1-shim";
+import { SAMPLE_RULES } from "../src/automation";
 
 const ORIGIN = "http://localhost:8787";
 let env: Env;
@@ -239,9 +240,22 @@ describe("GET /tw/ledger", () => {
     await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, silentNavs: 2 });
     const person = await newSession();
     await post(`/tw/beacon/${person.tokens.behavior}`, { webdriver: false, mouseDowns: 3, pointerMoves: 80, bulkInputs: 1 });
-    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
-    expect(body.rows.filter((r) => r.caught)).toHaveLength(2);
-    expect(body.rows.filter((r) => r.caught).map((r) => r.signals).sort()).toEqual([2, 3]);
+    const ledger = async () => (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    // Sample rules: only the bot (pasted input, clicks with no pointer movement) is caught.
+    let body = await ledger();
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([2]);
+    expect(body.totals).toMatchObject({ visits: 3, caught: 1 });
+    // A deployment's own rules (AUTOMATION_RULES) also catch the read-only visit.
+    env.AUTOMATION_RULES = JSON.stringify({
+      threshold: 2,
+      tells: [
+        ...SAMPLE_RULES.tells,
+        { id: "silent", any: [[{ field: "silentNavs", op: ">=", value: 1 }]] },
+        { id: "silent-again", any: [[{ field: "silentNavs", op: ">=", value: 2 }]] },
+      ],
+    });
+    body = await ledger();
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([2, 2]);
     expect(body.totals).toMatchObject({ visits: 3, caught: 2 });
   });
 });
@@ -292,7 +306,7 @@ describe("GET /tw/results", () => {
       await post(`/tw/beacon/${s.tokens.behavior}`, beacon, { ip });
     };
     await run("192.0.2.10", { webdriver: true });
-    await run("192.0.2.11", { webdriver: false, bulkInputs: 1, machineTyping: 1 });
+    await run("192.0.2.11", { webdriver: false, bulkInputs: 1, mouseDowns: 1, pointerMoves: 0 });
     await run("192.0.2.12", { webdriver: false, mouseDowns: 2, pointerMoves: 40 });
     const body = (await (await call("/tw/results")).json()) as import("../src/results").Results;
     const b = body.agents.find((r) => r.agent === "agent-b")!;

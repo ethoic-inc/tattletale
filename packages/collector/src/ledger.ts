@@ -6,7 +6,7 @@
 // live feedback for tuning a bot to slip past the traps. Per-trap counts appear only
 // as all-time totals.
 
-import { AUTOMATED_SQL, parseReport, scoreAutomation } from "./automation";
+import { automatedSql, parseReport, type RuleSet, SAMPLE_RULES, scoreAutomation } from "./automation";
 
 export type LedgerRow = {
   t: number; // unix ms
@@ -69,7 +69,7 @@ type Row = {
   raw: string | null;
 };
 
-export async function readLedger(db: D1Database, viewerIpHash: string): Promise<Ledger> {
+export async function readLedger(db: D1Database, viewerIpHash: string, rules: RuleSet = SAMPLE_RULES): Promise<Ledger> {
   const recent = await db
     .prepare(
       `SELECT s.origin, s.page, s.user_agent, s.ip_hash, s.created_at,
@@ -82,7 +82,7 @@ export async function readLedger(db: D1Database, viewerIpHash: string): Promise<
     .all<Row>();
 
   const rows = (recent.results ?? []).map((r): LedgerRow => {
-    const auto = scoreAutomation(parseReport(r.raw));
+    const auto = scoreAutomation(parseReport(r.raw), rules);
     const signals = Number(r.traps) + (auto.fingerprint ? 1 : 0) + auto.behavior;
     return {
       t: Number(r.created_at),
@@ -100,7 +100,7 @@ export async function readLedger(db: D1Database, viewerIpHash: string): Promise<
     .prepare(
       `SELECT COUNT(*) AS n FROM sessions s
        WHERE EXISTS (SELECT 1 FROM hits h WHERE h.session_id = s.id)
-          OR EXISTS (SELECT 1 FROM signals g WHERE g.session_id = s.id AND ${AUTOMATED_SQL})`,
+          OR EXISTS (SELECT 1 FROM signals g WHERE g.session_id = s.id AND ${automatedSql(rules)})`,
     )
     .first<{ n: number }>();
   const byTrapRows = await db

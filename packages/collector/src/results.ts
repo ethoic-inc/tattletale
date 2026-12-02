@@ -1,4 +1,4 @@
-import { parseReport, scoreAutomation } from "./automation";
+import { parseReport, type RuleSet, SAMPLE_RULES, scoreAutomation } from "./automation";
 
 // Public results: per-agent catch rates from labeled runs only (runs registered through
 // POST /tw/admin/runs). Mirrors analysis/tattletale_analysis/rates.py so the site and the
@@ -79,14 +79,14 @@ export function roleOf(agent: string): AgentResult["role"] {
   return "agent";
 }
 
-export async function readResults(db: D1Database): Promise<Results> {
+export async function readResults(db: D1Database, rules: RuleSet = SAMPLE_RULES): Promise<Results> {
   const [res, sig] = await Promise.all([
     db.prepare(CAUGHT_RUNS_SQL).bind(WINDOW_MS).all<{ agent: string; runs: number; caught: number }>(),
     db.prepare(RUN_SIGNALS_SQL).all<{ agent: string; run_id: string; raw: string | null }>(),
   ]);
   const autoRuns = new Map<string, Set<string>>(); // agent -> automated run ids
   for (const r of sig.results ?? []) {
-    if (!scoreAutomation(parseReport(r.raw)).automated) continue;
+    if (!scoreAutomation(parseReport(r.raw), rules).automated) continue;
     if (!autoRuns.has(r.agent)) autoRuns.set(r.agent, new Set());
     autoRuns.get(r.agent)!.add(r.run_id);
   }

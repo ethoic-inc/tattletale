@@ -21,6 +21,7 @@ import {
   TOKEN_LENGTH,
   type TrapKind,
 } from "../../core/src/token";
+import { loadRules, SIGNAL_FIELDS } from "./automation";
 import { readLedger } from "./ledger";
 import { readResults } from "./results";
 import { llmsTxt, robotsTxt } from "./trapfiles";
@@ -31,6 +32,8 @@ export interface Env {
   TOKEN_SECRET: string;
   IP_SALT: string;
   ADMIN_TOKEN?: string;
+  /** Optional tuned rule set as JSON; falls back to SAMPLE_RULES (automation.ts). */
+  AUTOMATION_RULES?: string;
 }
 
 const MAX_BODY_BYTES = 4096;
@@ -65,7 +68,7 @@ export default {
       if (path === "/tw/ledger") return await ledger(request, env);
       if (path === "/tw/results") {
         if (request.method !== "GET") return text("Use GET.", 405);
-        return json(await readResults(env.DB));
+        return json(await readResults(env.DB, loadRules(env.AUTOMATION_RULES)));
       }
       if (path === "/tw/admin/runs") return await createRun(request, env);
       if (path.startsWith("/tw/")) return await trapHit(request, env, path);
@@ -185,10 +188,7 @@ async function formDetail(request: Request): Promise<Record<string, unknown>> {
 
 // --- behavior signals -------------------------------------------------------
 
-const INT_FIELDS = [
-  "pointerMoves", "keyPresses", "scrolls", "firstInputMs", "dwellMs", "headlessHints",
-  "mouseDowns", "teleportClicks", "centredClicks", "bulkInputs", "machineTyping", "silentNavs",
-] as const;
+const INT_FIELDS = SIGNAL_FIELDS; // automation.ts: rules may only name these
 
 /** Keeps only known fields with sane values, so the beacon can't be used to store arbitrary data. */
 export function sanitizeSignals(body: unknown): Record<string, number | boolean | null> | null {
@@ -241,7 +241,7 @@ async function writeSignals(env: Env, sid: string, signals: Record<string, numbe
 async function ledger(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return text("Use GET.", 405);
   const { ipHash } = await visitor(request, env);
-  return json(await readLedger(env.DB, ipHash));
+  return json(await readLedger(env.DB, ipHash, loadRules(env.AUTOMATION_RULES)));
 }
 
 // --- labeled runs -----------------------------------------------------------
