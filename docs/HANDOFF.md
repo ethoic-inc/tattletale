@@ -27,6 +27,5 @@ _Last updated 2026-12-02._
 - Human-control runs to measure false positives and fit the tuned thresholds.
 - Keep stating that results are a floor: some agents look like a person to any page-side check.
 - About 20 runs per agent per task, then point the notebook at a real export.
-- A new `og.png` in the redesign look (the live one is the old style).
 - Cloudflare Web Analytics auto-injects a beacon that the CSP blocks (console error on every page); turn the injection off in the dashboard so the site keeps making no third-party requests.
 - More decoy sites, an agent-over-time view, a written report and a demo video.

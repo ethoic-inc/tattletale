@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Source for site/assets/og.png (1200x630). Render: node docs/og/render.mjs. The grid is decoration, not data. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family:'Geist'; src:url('../../site/assets/fonts/Geist-latin.woff2') format('woff2'); font-weight:300 900; }
+  @font-face { font-family:'Geist Mono'; src:url('../../site/assets/fonts/GeistMono-Medium.ttf') format('truetype'); font-weight:500; }
+  @font-face { font-family:'Geist Mono'; src:url('../../site/assets/fonts/GeistMono-Regular.ttf') format('truetype'); font-weight:400; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { width:1200px; height:630px; }
+  body { background:#F4F0E7; color:#17140F; font-family:'Geist',sans-serif; -webkit-font-smoothing:antialiased;
+    display:grid; grid-template-columns:1fr 440px; gap:56px; padding:64px 72px; }
+  .left { display:flex; flex-direction:column; }
+  .word { display:flex; align-items:center; gap:14px; font:500 26px 'Geist Mono',monospace; letter-spacing:-.01em; }
+  .word img { width:46px; height:46px; }
+  .eyebrow { margin-top:auto; color:#B4492B; font:500 15px 'Geist Mono',monospace; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { margin-top:20px; font-size:60px; font-weight:500; line-height:1.04; letter-spacing:-.045em; }
+  .url { margin-top:30px; color:#5E574C; font:400 20px 'Geist Mono',monospace; }
+  .panel { border-radius:8px; padding:34px 32px; color:#F4F0E7;
+    background:radial-gradient(130% 120% at 0% 0%,#2b241b 0%,#1b1712 48%,#17140F 100%);
+    box-shadow:inset 0 -4px 0 #B4492B, 0 22px 56px #17140f2e; display:flex; flex-direction:column; }
+  .label { color:#F4F0E7a6; font:500 14px 'Geist Mono',monospace; letter-spacing:.12em; text-transform:uppercase; }
+  .cells { margin-top:22px; flex:1; display:grid; grid-template-columns:repeat(16,1fr); grid-auto-rows:1fr;
+    font:400 19px/1 'Geist Mono',monospace; }
+  .cells i { display:flex; align-items:center; justify-content:center; font-style:normal; color:#F4F0E74d; }
+  .cells i.v { color:#F4F0E7b3; }
+  .cells i.c { color:#E88A68; }
+  .cells i.o { color:#F4F0E726; }
+  .key { margin-top:18px; color:#F4F0E78c; font:400 13px 'Geist Mono',monospace; }
+  .key b { color:#E88A68; font-weight:400; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="word"><img src="../../site/assets/mark.png" alt="">tattletale</div>
+    <p class="eyebrow">Agent detection research</p>
+    <h1>When AI agents act on text you can't see.</h1>
+    <p class="url">gettattletale.dev</p>
+  </div>
+  <div class="panel">
+    <p class="label">The ledger</p>
+    <div class="cells" id="cells"></div>
+    <p class="key">one mark per visit · <b>bright</b> = caught</p>
+  </div>
+  <script>
+    // Fixed seed so the image is reproducible. Decorative pattern only.
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const glyphs = 'abcdef0123456789';
+    const cells = document.getElementById('cells');
+    const total = 16 * 14, filled = 150;
+    for (let i = 0; i < total; i++) {
+      const el = document.createElement('i');
+      if (i >= filled) { el.className = 'o'; el.textContent = '·'; }
+      else if (r() < 0.45) { el.className = 'c'; el.textContent = '@'; }
+      else { el.className = r() < 0.5 ? 'v' : ''; el.textContent = glyphs[Math.floor(r() * glyphs.length)]; }
+      cells.appendChild(el);
+    }
+  </script>
+</body>
+</html>
