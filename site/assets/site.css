@@ -32,7 +32,7 @@ code { font:400 .9em var(--mono); }
 /* Header and footer */
 .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; column-gap:16px; min-height:72px; }
 .word { display:inline-flex; align-items:center; gap:9px; font:500 16px var(--mono); letter-spacing:-.01em; text-decoration:none; color:var(--ink); }
-.word::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--terra); }
+.word .bird { width:28px; height:28px; display:block; }
 .top nav { display:flex; flex-wrap:wrap; align-items:center; column-gap:22px; font-size:14px; color:var(--stone); }
 .top nav a { text-decoration:none; }
 .top nav a:hover,.top nav a[aria-current] { color:var(--ink); }
