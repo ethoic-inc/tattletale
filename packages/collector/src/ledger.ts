@@ -24,7 +24,7 @@ export type Ledger = {
   rows: LedgerRow[];
 };
 
-const ROW_LIMIT = 60;
+const ROW_LIMIT = 432; // fills the landing page grid: one cell per visit
 
 /** A coarse client family from a user agent. Never returns the raw string. */
 export function uaFamily(ua: string | null): string {
