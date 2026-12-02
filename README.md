@@ -36,7 +36,7 @@ Each page load gets fresh tokens. A token is 23 base32 characters: a 12-characte
        │  GET /?run=<id>
        ▼
 ┌──────────────────────────────── Cloudflare Worker (gettattletale.dev) ───┐
-│  static site/: landing + ledger, /fernwood decoy, disclosure, tw.js     │
+│  static site/: landing + ledger, /fernwood decoy, disclosure, tw.js      │
 │  /robots.txt, /llms.txt ──► fresh token per request                      │
 │  POST /tw/session ──────► session id + 4 page tokens                     │
 │  GET|POST /tw/<token> ──► verify HMAC ─► log hit ─► "Logged. ..."        │
