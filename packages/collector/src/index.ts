@@ -183,7 +183,7 @@ async function formDetail(request: Request): Promise<Record<string, unknown>> {
 
 const INT_FIELDS = [
   "pointerMoves", "keyPresses", "scrolls", "firstInputMs", "dwellMs", "headlessHints",
-  "mouseDowns", "teleportClicks", "centredClicks", "bulkInputs", "machineTyping",
+  "mouseDowns", "teleportClicks", "centredClicks", "bulkInputs", "machineTyping", "silentNavs",
 ] as const;
 
 /** Keeps only known fields with sane values, so the beacon can't be used to store arbitrary data. */

@@ -30,14 +30,53 @@ export function runIdFromLocation(search: string): string | null {
   return run && /^[a-z0-9-]{1,40}$/.test(run) ? run : null;
 }
 
+// Per-tab memory in sessionStorage (cleared when the tab closes, never sent anywhere as is):
+// the labeled run id, so every page of a run is tagged, and whether the previous page in this
+// tab showed any sign of a person before it was left.
+type TabMemory = { run?: string; prev?: { silent: boolean; at: number }; silentNavs?: number };
+const TAB_KEY = "tattletale-tab";
+
+function readTab(): TabMemory {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? "{}");
+    return v && typeof v === "object" ? (v as TabMemory) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeTab(memory: TabMemory) {
+  try {
+    sessionStorage.setItem(TAB_KEY, JSON.stringify(memory));
+  } catch {
+    // Storage blocked: the silent-navigation signal and run carry-over just don't happen.
+  }
+}
+
+/**
+ * Updated count of silent navigations in this tab: a fresh same-tab page load ("navigate", not
+ * reload or back/forward) that followed a page left with no sign of a person on it.
+ */
+export function nextSilentNavs(memory: TabMemory, navType: string | undefined, now: number): number {
+  const count = memory.silentNavs ?? 0;
+  const prev = memory.prev;
+  if (navType !== "navigate" || !prev || !prev.silent || now - prev.at > 10 * 60_000) return count;
+  return count + 1;
+}
+
 async function start() {
+  const tab = readTab();
+  const run = script?.dataset.run ?? runIdFromLocation(location.search) ?? tab.run ?? null;
+  if (run) tab.run = run;
+  const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  tab.silentNavs = nextSilentNavs(tab, nav?.type, Date.now());
+  delete tab.prev;
+  writeTab(tab);
+
   const response = await fetch(`${endpoint}/tw/session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      page: location.pathname,
-      run: script?.dataset.run ?? runIdFromLocation(location.search),
-    }),
+    body: JSON.stringify({ page: location.pathname, run }),
     credentials: "omit",
   });
   if (!response.ok) return;
@@ -45,7 +84,7 @@ async function start() {
   plantInstruction(tokens.instruction);
   plantHoneyLink(tokens.link);
   plantHoneypotFields(tokens.form);
-  watchBehavior(tokens.behavior);
+  watchBehavior(tokens.behavior, tab);
 }
 
 function hiddenContainer(): HTMLElement {
@@ -135,7 +174,11 @@ function centred(e: PointerEvent): boolean {
 // Behavior signals describe how input arrives, never what was typed or clicked. Only mouse
 // pointers count toward click signals, so touch taps and screen-reader activations (which
 // fire a click with no pointerdown) can't trip them.
-function watchBehavior(token: string) {
+//
+// "A sign of a person" is broad on purpose: any pointer, touch, key, wheel, scroll, click,
+// focus move or input, or the window losing focus (as it does when someone types in the
+// address bar). Screen readers move focus and fire clicks, so they count as a person too.
+function watchBehavior(token: string, tab: TabMemory) {
   const counts = {
     pointerMoves: 0, keyPresses: 0, scrolls: 0,
     mouseDowns: 0, teleportClicks: 0, centredClicks: 0, bulkInputs: 0, machineTyping: 0,
@@ -179,14 +222,27 @@ function watchBehavior(token: string) {
   }, { passive: true, capture: true });
   addEventListener("scroll", () => { counts.scrolls++; }, { passive: true });
 
-  const report = () =>
+  // Events in the first second can come from the page itself (autofocus, restoring a scroll
+  // position), so they don't count as a sign of a person.
+  let touched = false;
+  const person = (e: Event) => {
+    if (e.isTrusted && performance.now() - loadedAt > 1000) touched = true;
+  };
+  for (const type of ["pointermove", "pointerdown", "touchstart", "keydown", "wheel", "scroll", "click", "focusin", "input", "blur"]) {
+    addEventListener(type, person, { passive: true, capture: true });
+  }
+
+  const report = () => {
+    writeTab({ ...tab, prev: { silent: !touched, at: Date.now() } });
     beacon(`${endpoint}/tw/beacon/${token}`, {
       ...counts,
+      silentNavs: tab.silentNavs ?? 0,
       firstInputMs,
       dwellMs: Math.round(performance.now() - loadedAt),
       webdriver: navigator.webdriver === true,
       headlessHints: headlessHints(navigator, window),
     });
+  };
 
   setTimeout(report, 15_000);
   addEventListener("pagehide", report);

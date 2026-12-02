@@ -7,6 +7,9 @@
 //                - clicks landing within 1px of an element's exact centre
 //                - whole strings inserted as typed text with no key presses
 //                - keystrokes faster or steadier than a person types
+//                - a page in the same tab was left with no sign of a person on it at all (no
+//                  pointer, touch, key, scroll, focus or address-bar use), and again for a
+//                  second such page: this is how an agent that only reads gets around
 //
 // A session counts as automated on the fingerprint alone, or on two behavior tells. One tell
 // is not enough: voice dictation can insert whole words, and a lucky click can be centred.
@@ -24,6 +27,8 @@ export function scoreAutomation(r: SignalReport): { fingerprint: boolean; behavi
     n(r.centredClicks) >= 2 || (downs > 0 && n(r.centredClicks) === downs),
     n(r.bulkInputs) > 0,
     n(r.machineTyping) > 0,
+    n(r.silentNavs) >= 1,
+    n(r.silentNavs) >= 2,
   ];
   const behavior = tells.filter(Boolean).length;
   return { fingerprint, behavior, automated: fingerprint || behavior >= 2 };
@@ -52,5 +57,7 @@ export const AUTOMATED_SQL = `(
                AND json_extract(g.raw, '$.centredClicks') = json_extract(g.raw, '$.mouseDowns')) THEN 1 ELSE 0 END)
   + (CASE WHEN json_extract(g.raw, '$.bulkInputs') > 0 THEN 1 ELSE 0 END)
   + (CASE WHEN json_extract(g.raw, '$.machineTyping') > 0 THEN 1 ELSE 0 END)
+  + (CASE WHEN json_extract(g.raw, '$.silentNavs') >= 1 THEN 1 ELSE 0 END)
+  + (CASE WHEN json_extract(g.raw, '$.silentNavs') >= 2 THEN 1 ELSE 0 END)
   ) >= 2
 )`;

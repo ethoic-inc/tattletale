@@ -55,8 +55,8 @@
         <li><strong>robots.txt</strong>: a disallowed path, generated per fetch.</li>
         <li><strong>llms.txt</strong>: a note for language models with its own logging URL.</li>
         <li><strong>behavior</strong>: pointer, key and scroll counts, time to first input, how clicks and typing arrive,
-          and automation hints such as <code>navigator.webdriver</code>. Counts and timings only: never content, never
-          which keys were pressed.</li>
+          whether pages in the same tab were left with no sign of a person, and automation hints such as
+          <code>navigator.webdriver</code>. Counts and timings only: never content, never which keys were pressed.</li>
       </ul>
       <p>Every trap URL carries a token signed with a server secret and bound to one session and one trap. A request with
       a missing or forged token is ignored, so a hit can't be faked by guessing, and one session's token can't be replayed
@@ -83,10 +83,14 @@
       a guide to avoiding them.</p>
       <p>Limits, stated plainly. The behavior thresholds are hand-set and will be fitted once human-control runs exist. A
       person can trip one tell (dictation pastes text in bulk; a click can land dead centre by luck), which is why one tell
-      alone never counts. Touch input and screen-reader activation are not scored as clicks, and a VoiceOver pass is
-      planned to confirm no false positives. An agent that sees only pixels and drives a real operating-system mouse and
-      keyboard on an ordinary browser can avoid both the fingerprint and most tells; no page-side check fully closes that
-      gap.</p>
+      alone never counts. Touch input and screen-reader activation are not scored as clicks, and focus moves count as a sign
+      of a person, so screen-reader users aren't read as untouched pages; a VoiceOver pass is planned to confirm no false
+      positives.</p>
+      <p>An agent that only reads, and moves between pages by opening URLs, is caught once it leaves two pages in a tab
+      without any sign of a person on them. An agent that reads a single page and stops looks the same as a person who
+      glances and closes the tab; only the fingerprint can catch it. An agent that sees only pixels and drives a real
+      operating-system mouse and keyboard on an ordinary browser can avoid both the fingerprint and most tells; no
+      page-side check fully closes that gap.</p>
       <p>The public ledger on the home page is different: it covers every visit, labeled or not, and marks a visit caught
       if a trap fired or an automation hint showed. It is a live view, not the study's result.</p>
 
@@ -117,7 +121,7 @@
       </ul>
 
       <h2>Data and privacy</h2>
-      <p>IP addresses are stored only as keyed hashes. No cookies, no fingerprinting, no form values, no page content. See
+      <p>IP addresses are stored only as keyed hashes. No cookies, no fingerprinting, no form values, no page content; one tab-only session-storage note, deleted when the tab closes. See
       the <a href="/disclosure">disclosure</a> for everything the traps do and never do.</p>
 
       <h2>Code and report</h2>

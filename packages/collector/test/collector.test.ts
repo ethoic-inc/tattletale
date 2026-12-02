@@ -218,12 +218,14 @@ describe("GET /tw/ledger", () => {
   it("counts behavior-only automation as caught, and totals agree with rows", async () => {
     const bot = await newSession();
     await post(`/tw/beacon/${bot.tokens.behavior}`, { webdriver: false, mouseDowns: 1, teleportClicks: 1, centredClicks: 1, bulkInputs: 1 });
+    const reader = await newSession();
+    await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, silentNavs: 2 });
     const person = await newSession();
     await post(`/tw/beacon/${person.tokens.behavior}`, { webdriver: false, mouseDowns: 3, pointerMoves: 80, bulkInputs: 1 });
     const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
-    expect(body.rows.filter((r) => r.caught)).toHaveLength(1);
-    expect(body.rows.find((r) => r.caught)).toMatchObject({ signals: 3 });
-    expect(body.totals).toMatchObject({ visits: 2, caught: 1 });
+    expect(body.rows.filter((r) => r.caught)).toHaveLength(2);
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals).sort()).toEqual([2, 3]);
+    expect(body.totals).toMatchObject({ visits: 3, caught: 2 });
   });
 });
 

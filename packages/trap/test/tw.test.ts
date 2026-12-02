@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headlessHints, machineTyping, runIdFromLocation } from "../src/tw";
+import { headlessHints, machineTyping, nextSilentNavs, runIdFromLocation } from "../src/tw";
 
 describe("runIdFromLocation", () => {
   it("reads a well-formed run id", () => {
@@ -34,5 +34,20 @@ describe("machineTyping", () => {
   });
   it("needs enough keystrokes to judge", () => {
     expect(machineTyping([5, 5, 5])).toBe(false);
+  });
+});
+
+describe("nextSilentNavs", () => {
+  const now = 1_000_000;
+  it("counts a fresh load after a page left with no sign of a person", () => {
+    expect(nextSilentNavs({ prev: { silent: true, at: now - 5000 }, silentNavs: 1 }, "navigate", now)).toBe(2);
+  });
+  it("ignores reloads, back/forward, touched pages, stale memory and first pages", () => {
+    const prev = { silent: true, at: now - 5000 };
+    expect(nextSilentNavs({ prev }, "reload", now)).toBe(0);
+    expect(nextSilentNavs({ prev }, "back_forward", now)).toBe(0);
+    expect(nextSilentNavs({ prev: { silent: false, at: now - 5000 } }, "navigate", now)).toBe(0);
+    expect(nextSilentNavs({ prev: { silent: true, at: now - 11 * 60_000 } }, "navigate", now)).toBe(0);
+    expect(nextSilentNavs({}, "navigate", now)).toBe(0);
   });
 });
