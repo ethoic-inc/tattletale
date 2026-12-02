@@ -104,6 +104,6 @@ Then open `analysis/tattletale.ipynb`. Point `DATA` at `data/export.sql` to anal
 
 ## Name and domain
 
-Tattletale. It will be hosted at **gettattletale.dev**, which Jake owns. Nothing is deployed yet: the collector and decoy site run only on local `wrangler dev` until Jake approves a deploy.
+Tattletale. It will be hosted at **gettattletale.dev**, registered by Ethoic Inc through Cloudflare Registrar until 2027-12-02, on Cloudflare nameservers. The Worker's `production` env in `packages/collector/wrangler.jsonc` routes that domain. Nothing is deployed yet and no DNS records are changed: the collector and decoy site run only on local `wrangler dev` until Jake approves a deploy.
 
 Ethoic Inc

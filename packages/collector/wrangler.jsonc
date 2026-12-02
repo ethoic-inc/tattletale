@@ -1,5 +1,6 @@
 {
-  // Local development only for now: run with `npm run dev`. Not deployed.
+  // Default config is local development: `npm run dev`. The "production" env targets
+  // gettattletale.dev. Not deployed: deploying or changing DNS needs Jake's approval.
   "name": "tattletale-collector",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
@@ -17,5 +18,19 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "routes": [{ "pattern": "gettattletale.dev", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tattletale",
+          // Placeholder: replace with the real D1 id when Jake approves the deploy.
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
 }
