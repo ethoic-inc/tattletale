@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) and replace each value with `openssl rand -hex 32`.
+TOKEN_SECRET=replace-me
+IP_SALT=replace-me
+ADMIN_TOKEN=replace-me

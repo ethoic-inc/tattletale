@@ -1,0 +1,21 @@
+{
+  // Local development only for now: run with `npm run dev`. Not deployed.
+  "name": "tripwire-collector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "../../site",
+    "binding": "ASSETS",
+    // The Worker sees /robots.txt, /llms.txt and /tw/* before static files.
+    "run_worker_first": ["/robots.txt", "/llms.txt", "/tw/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tripwire",
+      // Placeholder: local D1 needs no real id. Replace only when Jake approves a deploy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

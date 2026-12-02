@@ -1,0 +1,29 @@
+{
+  "name": "tripwire",
+  "private": true,
+  "type": "module",
+  "description": "Catch AI agents visiting your site with harmless, disclosed traps. Working name.",
+  "scripts": {
+    "build": "esbuild packages/trap/src/tw.ts --bundle --format=iife --target=es2019 --outfile=site/tw.js --sourcemap",
+    "db:migrate": "wrangler d1 migrations apply tripwire --local --config packages/collector/wrangler.jsonc",
+    "dev": "npm run build && npm run db:migrate && wrangler dev --local --config packages/collector/wrangler.jsonc",
+    "export": "wrangler d1 export tripwire --local --config packages/collector/wrangler.jsonc --output data/export.sql",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "harness": "node harness/run.ts"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}

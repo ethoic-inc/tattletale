@@ -1,0 +1,19 @@
+:root { --ink:#2b2118; --muted:#6f6257; --paper:#faf6f0; --card:#fff; --accent:#8a4b2a; --line:#e7ddd1; }
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
+header, main, footer { max-width:880px; margin:0 auto; padding:0 16px; }
+header { display:flex; align-items:center; justify-content:space-between; padding-top:24px; padding-bottom:8px; }
+header a.brand { font-weight:700; font-size:20px; color:var(--ink); text-decoration:none; }
+nav a { margin-left:16px; color:var(--muted); text-decoration:none; }
+h1 { font-size:34px; line-height:1.15; margin:32px 0 8px; }
+.lede { color:var(--muted); margin-top:0; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin:24px 0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+.card h2 { font-size:18px; margin:0 0 4px; }
+.price { font-weight:700; color:var(--accent); }
+form { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 32px; }
+input[type=email], input[type=text], textarea { padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; min-width:240px; }
+button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+footer { border-top:1px solid var(--line); margin-top:48px; padding-top:16px; padding-bottom:32px; color:var(--muted); font-size:14px; }
+footer a { color:var(--muted); }
+.notice { background:#fff7e6; border:1px solid #f0d9a8; border-radius:10px; padding:12px 14px; font-size:14px; }
