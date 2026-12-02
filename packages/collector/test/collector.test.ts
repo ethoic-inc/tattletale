@@ -214,7 +214,7 @@ describe("GET /tw/ledger", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as import("../src/ledger").Ledger;
     expect(body.totals).toMatchObject({ visits: 2, caught: 1 });
-    expect(body.totals.byTrap.instruction).toBe(1);
+    expect(Object.keys(body.totals).sort()).toEqual(["caught", "visits"]);
 
     const [human, bot] = [body.rows.find((r) => r.family === "Chrome")!, body.rows.find((r) => r.family !== "Chrome")!];
     expect(human).toMatchObject({ caught: false, signals: 0, you: false });

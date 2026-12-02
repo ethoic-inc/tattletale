@@ -3,8 +3,8 @@
 // It shows what a visitor could learn from the disclosure page anyway, and nothing
 // that identifies anyone: no IP hash, no full user agent, no page tokens. A row
 // counts the traps that fired, never which one, and never the behavior score, so the
-// ledger can't be used as live feedback for tuning a bot to slip past detection. Per-trap counts appear only
-// as all-time totals.
+// ledger can't be used as live feedback for tuning a bot to slip past detection. Totals are visits and
+// caught visits only, never per trap.
 
 import { automatedSql, parseReport, type RuleSet, SAMPLE_RULES, scoreAutomation } from "./automation";
 
@@ -20,7 +20,7 @@ export type LedgerRow = {
 
 export type Ledger = {
   generatedAt: number;
-  totals: { visits: number; caught: number; byTrap: Record<string, number> };
+  totals: { visits: number; caught: number };
   rows: LedgerRow[];
 };
 
@@ -102,15 +102,10 @@ export async function readLedger(db: D1Database, viewerIpHash: string, rules: Ru
           OR EXISTS (SELECT 1 FROM signals g WHERE g.session_id = s.id AND ${automatedSql(rules)})`,
     )
     .first<{ n: number }>();
-  const byTrapRows = await db
-    .prepare("SELECT trap, COUNT(DISTINCT session_id) AS n FROM hits GROUP BY trap")
-    .all<{ trap: string; n: number }>();
-  const byTrap: Record<string, number> = { instruction: 0, link: 0, form: 0, robots: 0, llms: 0 };
-  for (const r of byTrapRows.results ?? []) byTrap[r.trap] = Number(r.n);
 
   return {
     generatedAt: Date.now(),
-    totals: { visits: Number(visits?.n ?? 0), caught: Number(caught?.n ?? 0), byTrap },
+    totals: { visits: Number(visits?.n ?? 0), caught: Number(caught?.n ?? 0) },
     rows,
   };
 }

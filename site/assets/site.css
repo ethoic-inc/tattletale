@@ -125,15 +125,13 @@ h1 .line.red { text-shadow: 0 0 40px rgba(255, 42, 42, 0.35); }
 .sec { margin: 0 0 28px; font: 500 14px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .traps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-2); border-left: 1px solid var(--line-2); }
 .traps li {
-  position: relative; padding: 22px 22px 56px; min-height: 190px;
+  position: relative; padding: 22px; min-height: 150px;
   border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2);
   background: rgba(0, 0, 0, 0.78); transition: background 0.2s;
 }
 .traps li:hover { background: rgba(255, 42, 42, 0.05); }
 .traps .tn { font: 500 13px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .traps p { margin: 14px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
-.traps .tc { position: absolute; left: 22px; bottom: 18px; font: 400 22px/1 var(--mono); color: var(--red); font-variant-numeric: tabular-nums; }
-.traps .tc.dim { color: var(--dim); }
 .grid-section > .fine { padding-left: 0; }
 
 .rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line-2); }

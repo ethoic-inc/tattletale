@@ -283,9 +283,6 @@
     countTo(document.getElementById("s-caught"), totals.caught);
     const rate = totals.visits ? (100 * totals.caught) / totals.visits : 0;
     countTo(document.getElementById("s-rate"), Math.round(rate * 10) / 10, "%");
-    document.querySelectorAll("[data-trap]").forEach((el) => {
-      el.textContent = (totals.byTrap[el.dataset.trap] ?? 0).toLocaleString();
-    });
 
     if (!rows.length) {
       rowsEl.innerHTML = "";
