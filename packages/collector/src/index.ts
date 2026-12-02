@@ -104,6 +104,10 @@ async function createSession(request: Request, env: Env): Promise<Response> {
   )
     .bind(sid, runId, page, ipHash, userAgent, Date.now())
     .run();
+  // Fingerprint and silent-page count arrive with the session too, so a page left before its
+  // beacon still counts. The beacon later replaces this row with the full report.
+  const early = body?.signals ? sanitizeSignals(body.signals) : null;
+  if (early) await writeSignals(env, sid, early);
 
   return json({ sid, tokens: await issuePageTokens(env.TOKEN_SECRET, sid) });
 }
@@ -203,6 +207,11 @@ async function recordSignals(request: Request, env: Env, sid: string): Promise<R
   if (request.method !== "POST") return text("Use POST.", 405);
   const signals = sanitizeSignals(await readJson(request));
   if (!signals) return text("Bad report.", 400);
+  await writeSignals(env, sid, signals);
+  return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+}
+
+async function writeSignals(env: Env, sid: string, signals: Record<string, number | boolean | null>) {
   await env.DB.prepare(
     `INSERT INTO signals (session_id, webdriver, headless_hints, pointer_moves, key_presses, scrolls, first_input_ms, dwell_ms, raw, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -225,7 +234,6 @@ async function recordSignals(request: Request, env: Env, sid: string): Promise<R
       Date.now(),
     )
     .run();
-  return new Response(null, { status: 204, headers: SECURITY_HEADERS });
 }
 
 // --- public ledger ----------------------------------------------------------

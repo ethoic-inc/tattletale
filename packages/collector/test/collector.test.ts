@@ -57,6 +57,23 @@ describe("POST /tw/session", () => {
     expect(rows("SELECT run_id FROM sessions ORDER BY created_at").map((r) => r.run_id)).toEqual(["run-a", null]);
   });
 
+  it("records early signals sent with the session, so a page with no beacon still counts", async () => {
+    const res = await post("/tw/session", { page: "/fernwood/about", signals: { silentNavs: 2, webdriver: true, junk: "x" } });
+    const { sid, tokens } = (await res.json()) as { sid: string; tokens: Record<string, string> };
+    const [early] = rows("SELECT * FROM signals");
+    expect(early).toMatchObject({ session_id: sid, webdriver: 1, pointer_moves: null });
+    expect(JSON.parse(String(early.raw))).toMatchObject({ silentNavs: 2 });
+    expect(String(early.raw)).not.toContain("junk");
+    await post(`/tw/beacon/${tokens.behavior}`, { silentNavs: 2, webdriver: true, pointerMoves: 0, dwellMs: 900 });
+    expect(rows("SELECT * FROM signals")).toHaveLength(1);
+    expect(rows("SELECT dwell_ms FROM signals")[0].dwell_ms).toBe(900);
+  });
+
+  it("creates no signals row when the session carries none", async () => {
+    await newSession();
+    expect(rows("SELECT * FROM signals")).toHaveLength(0);
+  });
+
   it("rejects GET", async () => {
     expect((await call("/tw/session")).status).toBe(405);
   });

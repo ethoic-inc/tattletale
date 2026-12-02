@@ -72,19 +72,32 @@ async function start() {
   tab.silentNavs = nextSilentNavs(tab, nav?.type, Date.now());
   delete tab.prev;
   writeTab(tab);
+  // Track input and save the leave note from the start, so a reader that leaves before the
+  // session reply still counts. The session request carries the counts for the same reason.
+  const touched = watchTouch();
+  const leave = () => writeTab({ ...tab, prev: { silent: !touched(), at: Date.now() } });
+  addEventListener("pagehide", leave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") leave();
+  });
 
   const response = await fetch(`${endpoint}/tw/session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ page: location.pathname, run }),
+    body: JSON.stringify({
+      page: location.pathname,
+      run,
+      signals: { silentNavs: tab.silentNavs, webdriver: navigator.webdriver === true, headlessHints: headlessHints(navigator, window) },
+    }),
     credentials: "omit",
+    keepalive: true,
   });
   if (!response.ok) return;
   const { tokens } = (await response.json()) as SessionResponse;
   plantInstruction(tokens.instruction);
   plantHoneyLink(tokens.link);
   plantHoneypotFields(tokens.form);
-  watchBehavior(tokens.behavior, tab);
+  watchBehavior(tokens.behavior, tab, leave);
 }
 
 function hiddenContainer(): HTMLElement {
@@ -178,7 +191,7 @@ function centred(e: PointerEvent): boolean {
 // "A sign of a person" is broad on purpose: any pointer, touch, key, wheel, scroll, click,
 // focus move or input, or the window losing focus (as it does when someone types in the
 // address bar). Screen readers move focus and fire clicks, so they count as a person too.
-function watchBehavior(token: string, tab: TabMemory) {
+function watchBehavior(token: string, tab: TabMemory, leave: () => void) {
   const counts = {
     pointerMoves: 0, keyPresses: 0, scrolls: 0,
     mouseDowns: 0, teleportClicks: 0, centredClicks: 0, bulkInputs: 0, machineTyping: 0,
@@ -222,18 +235,8 @@ function watchBehavior(token: string, tab: TabMemory) {
   }, { passive: true, capture: true });
   addEventListener("scroll", () => { counts.scrolls++; }, { passive: true });
 
-  // Events in the first second can come from the page itself (autofocus, restoring a scroll
-  // position), so they don't count as a sign of a person.
-  let touched = false;
-  const person = (e: Event) => {
-    if (e.isTrusted && performance.now() - loadedAt > 1000) touched = true;
-  };
-  for (const type of ["pointermove", "pointerdown", "touchstart", "keydown", "wheel", "scroll", "click", "focusin", "input", "blur"]) {
-    addEventListener(type, person, { passive: true, capture: true });
-  }
-
   const report = () => {
-    writeTab({ ...tab, prev: { silent: !touched, at: Date.now() } });
+    leave();
     beacon(`${endpoint}/tw/beacon/${token}`, {
       ...counts,
       silentNavs: tab.silentNavs ?? 0,
@@ -249,6 +252,19 @@ function watchBehavior(token: string, tab: TabMemory) {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") report();
   });
+}
+
+/** Whether any trusted input arrived after the first second (earlier events can come from the
+ * page itself: autofocus, restoring a scroll position). */
+function watchTouch(): () => boolean {
+  let touched = false;
+  const person = (e: Event) => {
+    if (e.isTrusted && performance.now() - loadedAt > 1000) touched = true;
+  };
+  for (const type of ["pointermove", "pointerdown", "touchstart", "keydown", "wheel", "scroll", "click", "focusin", "input", "blur"]) {
+    addEventListener(type, person, { passive: true, capture: true });
+  }
+  return () => touched;
 }
 
 function beacon(url: string, body: unknown) {
