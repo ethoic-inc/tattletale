@@ -1,6 +1,6 @@
 {
   // Default config is local development: `npm run dev`. The "production" env targets
-  // gettattletale.dev (deployed with Jake's approval, 2026-12-02).
+  // gettattletale.dev. To run your own, change its route and database_id (docs/self-hosting.md).
   "name": "tattletale-collector",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",

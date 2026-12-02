@@ -85,32 +85,28 @@
           <span role="columnheader">time utc</span>
           <span role="columnheader">client</span>
           <span role="columnheader" class="hide-s">path</span>
-          <span role="columnheader">signals</span>
+          <span role="columnheader">traps</span>
           <span role="columnheader">verdict</span>
         </div>
         <div id="rows" role="rowgroup"></div>
       </div>
-      <p class="fine">A caught row shows how many signals fired, never which ones, so the ledger can't be used to tune a bot
-      past the traps. Per-trap counts appear only as all-time totals.</p>
+      <p class="fine">Each row shows how many traps fired, never which ones and never the behavior score, so the ledger can't be
+      used to tune a bot past detection. Per-trap counts appear only as all-time totals.</p>
     </section>
 
     <section id="traps" class="grid-section" aria-labelledby="traps-h">
       <h2 id="traps-h" class="sec"><span class="dim">01 /</span> traps</h2>
       <ol class="traps">
         <li><span class="tn">instruction</span><p>A note hidden from sight and from screen readers, addressed to AI agents.
-          It asks for one thing: request a logging URL.</p><span class="tc" data-trap="instruction">0</span></li>
-        <li><span class="tn">honey link</span><p>A link no person can see or tab to. Following it is a tell.</p>
-          <span class="tc" data-trap="link">0</span></li>
+          It asks for one thing: request a logging URL.</p></li>
+        <li><span class="tn">honey link</span><p>A link no person can see or tab to. Following it is a tell.</p></li>
         <li><span class="tn">honeypot</span><p>A form field people never see. Filling it in is logged; its value never
-          leaves the page.</p><span class="tc" data-trap="form">0</span></li>
-        <li><span class="tn">robots.txt</span><p>A disallowed path. Polite crawlers skip it. Others don't.</p>
-          <span class="tc" data-trap="robots">0</span></li>
-        <li><span class="tn">llms.txt</span><p>A note written for language models, with its own logging URL.</p>
-          <span class="tc" data-trap="llms">0</span></li>
+          leaves the page.</p></li>
+        <li><span class="tn">robots.txt</span><p>A disallowed path. Polite crawlers skip it. Others don't.</p></li>
+        <li><span class="tn">llms.txt</span><p>A note written for language models, with its own logging URL.</p></li>
         <li><span class="tn">behavior</span><p>Pointer, key and scroll counts, click and typing rhythm, and common
-          automation hints. Never content, never keystrokes.</p><span class="tc dim">—</span></li>
+          automation hints. Never content, never keystrokes.</p></li>
       </ol>
-      <p class="fine">Counts are all-time sessions per trap on this site.</p>
     </section>
 
     <section id="rules" class="grid-section" aria-labelledby="rules-h">

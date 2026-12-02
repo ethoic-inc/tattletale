@@ -13,7 +13,7 @@
     "harness": "node harness/run.ts"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -25,5 +25,6 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
-  }
+  },
+  "license": "MIT"
 }

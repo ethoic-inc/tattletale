@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import worker, { sanitizeSignals, tokenFromPath, type Env } from "../src/index";
 import { issueToken, matchToken, TOKEN_LENGTH } from "../../core/src/token";
 import { createTestDb } from "./d1-shim";
+import { SAMPLE_RULES } from "../src/automation";
 
 const ORIGIN = "http://localhost:8787";
 let env: Env;
@@ -213,7 +214,7 @@ describe("GET /tw/ledger", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as import("../src/ledger").Ledger;
     expect(body.totals).toMatchObject({ visits: 2, caught: 1 });
-    expect(body.totals.byTrap.instruction).toBe(1);
+    expect(Object.keys(body.totals).sort()).toEqual(["caught", "visits"]);
 
     const [human, bot] = [body.rows.find((r) => r.family === "Chrome")!, body.rows.find((r) => r.family !== "Chrome")!];
     expect(human).toMatchObject({ caught: false, signals: 0, you: false });
@@ -229,19 +230,39 @@ describe("GET /tw/ledger", () => {
     const { tokens } = await newSession();
     await post(`/tw/beacon/${tokens.behavior}`, { webdriver: true, pointerMoves: 0 });
     const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
-    expect(body.rows[0]).toMatchObject({ caught: true, signals: 1 });
+    expect(body.rows[0]).toMatchObject({ caught: true, signals: 0 }); // traps only, never the behavior score
+  });
+
+  it("shows only plain paths, never posted text", async () => {
+    await post("/tw/session", { page: "Buy cheap stuff at example.com" });
+    await post("/tw/session", { page: "/fernwood/about" });
+    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    expect(body.rows.map((r) => r.page).sort()).toEqual(["/fernwood/about", null]);
   });
 
   it("counts behavior-only automation as caught, and totals agree with rows", async () => {
     const bot = await newSession();
     await post(`/tw/beacon/${bot.tokens.behavior}`, { webdriver: false, mouseDowns: 1, teleportClicks: 1, centredClicks: 1, bulkInputs: 1 });
     const reader = await newSession();
-    await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, silentNavs: 2 });
+    await post(`/tw/beacon/${reader.tokens.behavior}`, { webdriver: false, scrolls: 40 });
     const person = await newSession();
     await post(`/tw/beacon/${person.tokens.behavior}`, { webdriver: false, mouseDowns: 3, pointerMoves: 80, bulkInputs: 1 });
-    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
-    expect(body.rows.filter((r) => r.caught)).toHaveLength(2);
-    expect(body.rows.filter((r) => r.caught).map((r) => r.signals).sort()).toEqual([2, 3]);
+    const ledger = async () => (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    // Sample rules: only the bot (pasted input, clicks with no pointer movement) is caught.
+    let body = await ledger();
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([0]);
+    expect(body.totals).toMatchObject({ visits: 3, caught: 1 });
+    // A deployment's own rules (AUTOMATION_RULES) also catch the second visit.
+    env.AUTOMATION_RULES = JSON.stringify({
+      threshold: 2,
+      tells: [
+        ...SAMPLE_RULES.tells,
+        { id: "made-up", any: [[{ field: "scrolls", op: ">=", value: 30 }]] },
+        { id: "made-up-too", any: [[{ field: "scrolls", op: ">=", value: 40 }]] },
+      ],
+    });
+    body = await ledger();
+    expect(body.rows.filter((r) => r.caught).map((r) => r.signals)).toEqual([0, 0]);
     expect(body.totals).toMatchObject({ visits: 3, caught: 2 });
   });
 });
@@ -292,7 +313,7 @@ describe("GET /tw/results", () => {
       await post(`/tw/beacon/${s.tokens.behavior}`, beacon, { ip });
     };
     await run("192.0.2.10", { webdriver: true });
-    await run("192.0.2.11", { webdriver: false, bulkInputs: 1, machineTyping: 1 });
+    await run("192.0.2.11", { webdriver: false, bulkInputs: 1, mouseDowns: 1, pointerMoves: 0 });
     await run("192.0.2.12", { webdriver: false, mouseDowns: 2, pointerMoves: 40 });
     const body = (await (await call("/tw/results")).json()) as import("../src/results").Results;
     const b = body.agents.find((r) => r.agent === "agent-b")!;

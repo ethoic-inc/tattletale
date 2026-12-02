@@ -20,7 +20,9 @@ import {
   newSessionId,
   TOKEN_LENGTH,
   type TrapKind,
+  timingSafeEqual,
 } from "../../core/src/token";
+import { loadRules, SIGNAL_FIELDS } from "./automation";
 import { readLedger } from "./ledger";
 import { readResults } from "./results";
 import { llmsTxt, robotsTxt } from "./trapfiles";
@@ -31,10 +33,14 @@ export interface Env {
   TOKEN_SECRET: string;
   IP_SALT: string;
   ADMIN_TOKEN?: string;
+  /** Optional tuned rule set as JSON; falls back to SAMPLE_RULES (automation.ts). */
+  AUTOMATION_RULES?: string;
 }
 
 const MAX_BODY_BYTES = 4096;
 const RUN_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
+// Only a plain same-site path is stored, so the public ledger can't carry posted text.
+const PAGE_PATTERN = /^\/[A-Za-z0-9/_.~-]{0,100}$/;
 
 // Same policy as site/_headers, which covers static files the Worker never sees.
 export const SECURITY_HEADERS: Record<string, string> = {
@@ -65,7 +71,7 @@ export default {
       if (path === "/tw/ledger") return await ledger(request, env);
       if (path === "/tw/results") {
         if (request.method !== "GET") return text("Use GET.", 405);
-        return json(await readResults(env.DB));
+        return json(await readResults(env.DB, loadRules(env.AUTOMATION_RULES)));
       }
       if (path === "/tw/admin/runs") return await createRun(request, env);
       if (path.startsWith("/tw/")) return await trapHit(request, env, path);
@@ -94,7 +100,7 @@ async function visitor(request: Request, env: Env) {
 async function createSession(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") return text("Use POST.", 405);
   const body = await readJson(request);
-  const page = typeof body?.page === "string" ? body.page.slice(0, 200) : null;
+  const page = typeof body?.page === "string" && PAGE_PATTERN.test(body.page) ? body.page : null;
   const runId = await knownRunId(env, body?.run);
 
   const sid = newSessionId();
@@ -185,10 +191,7 @@ async function formDetail(request: Request): Promise<Record<string, unknown>> {
 
 // --- behavior signals -------------------------------------------------------
 
-const INT_FIELDS = [
-  "pointerMoves", "keyPresses", "scrolls", "firstInputMs", "dwellMs", "headlessHints",
-  "mouseDowns", "teleportClicks", "centredClicks", "bulkInputs", "machineTyping", "silentNavs",
-] as const;
+const INT_FIELDS = SIGNAL_FIELDS; // automation.ts: rules may only name these
 
 /** Keeps only known fields with sane values, so the beacon can't be used to store arbitrary data. */
 export function sanitizeSignals(body: unknown): Record<string, number | boolean | null> | null {
@@ -241,7 +244,7 @@ async function writeSignals(env: Env, sid: string, signals: Record<string, numbe
 async function ledger(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return text("Use GET.", 405);
   const { ipHash } = await visitor(request, env);
-  return json(await readLedger(env.DB, ipHash));
+  return json(await readLedger(env.DB, ipHash, loadRules(env.AUTOMATION_RULES)));
 }
 
 // --- labeled runs -----------------------------------------------------------
@@ -249,7 +252,7 @@ async function ledger(request: Request, env: Env): Promise<Response> {
 async function createRun(request: Request, env: Env): Promise<Response> {
   // No admin token configured means the admin route doesn't exist.
   if (!env.ADMIN_TOKEN) return text("Not found.", 404);
-  if (request.headers.get("Authorization") !== `Bearer ${env.ADMIN_TOKEN}`) return text("Unauthorized.", 401);
+  if (!timingSafeEqual(request.headers.get("Authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`)) return text("Unauthorized.", 401);
   if (request.method !== "POST") return text("Use POST.", 405);
 
   const body = await readJson(request);
@@ -269,6 +272,7 @@ async function createRun(request: Request, env: Env): Promise<Response> {
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
   if (request.method !== "POST") return null;
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) return null;
   const raw = await request.text();
   if (!raw || raw.length > MAX_BODY_BYTES) return null;
   try {
