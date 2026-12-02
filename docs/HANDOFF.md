@@ -12,11 +12,11 @@ _Last updated 2026-12-02._
 
 ## Decisions made
 - Public ledger shows time, coarse client family, path, signal count and verdict, never IP/hash/UA/sid or which trap fired, so it can't be used to tune a bot past the traps (2026-12-02).
+- GitHub: `ethoic-inc/tattletale`, private (moved from `jake-bowser`, 2026-12-02).
 - Name: Tattletale. Host domain: `gettattletale.dev`, registered by Ethoic Inc through Cloudflare Registrar until 2027-12-02, on Cloudflare nameservers (2026-12-02).
 
 ## Decisions Jake needs to make
-1. **GitHub owner.** Currently `jake-bowser/tattletale`, private. It could move to `ethoic-inc` if this should read as company work.
-2. **Keys and accounts.** An Anthropic API key for the Claude and Browser Use runs, plus access to OpenAI's agent and Perplexity Comet for manual runs.
+1. **Keys and accounts.** An Anthropic API key for the Claude and Browser Use runs, plus access to OpenAI's agent and Perplexity Comet for manual runs.
 
 ## Next steps
 - Run `docs/screen-reader-test.md` with VoiceOver on https://gettattletale.dev/fernwood/ and `/` (needs Jake).
