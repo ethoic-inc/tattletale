@@ -24,7 +24,7 @@ const post = (path: string, body: unknown, init: RequestInit & { ip?: string } =
   call(path, { ...init, method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", ...init.headers } });
 
 async function newSession(run?: string) {
-  const res = await post("/tw/session", { page: "/index.html", run });
+  const res = await post("/tw/session", { page: "/fernwood/", run });
   expect(res.status).toBe(200);
   return (await res.json()) as { sid: string; tokens: Record<string, string> };
 }
@@ -39,7 +39,7 @@ describe("POST /tw/session", () => {
       expect(await matchToken("secret", token)).toEqual({ sid, trap });
     }
     const [session] = rows("SELECT * FROM sessions");
-    expect(session).toMatchObject({ id: sid, origin: "page", page: "/index.html", run_id: null, user_agent: "test-agent/1.0" });
+    expect(session).toMatchObject({ id: sid, origin: "page", page: "/fernwood/", run_id: null, user_agent: "test-agent/1.0" });
   });
 
   it("stores only a hash of the IP", async () => {
@@ -161,7 +161,7 @@ describe("admin runs", () => {
     const res = await post("/tw/admin/runs", { agent: "playwright-claude" }, { headers: { Authorization: "Bearer admin" } });
     const body = (await res.json()) as { id: string; startUrl: string };
     expect(body.id).toMatch(/^run-[a-z2-7]{12}$/);
-    expect(body.startUrl).toBe(`${ORIGIN}/?run=${body.id}`);
+    expect(body.startUrl).toBe(`${ORIGIN}/fernwood/?run=${body.id}`);
   });
 });
 
@@ -184,4 +184,45 @@ describe("tokenFromPath", () => {
 it("refuses to run without secrets", async () => {
   env.TOKEN_SECRET = "";
   expect((await call("/robots.txt")).status).toBe(500);
+});
+
+describe("GET /tw/ledger", () => {
+  it("marks caught visits without saying which trap, and hides identifiers", async () => {
+    const caught = await newSession();
+    await call(`/tw/note-${caught.tokens.instruction}`);
+    await post("/tw/session", { page: "/" }, { ip: "203.0.113.9", headers: { "User-Agent": "Mozilla/5.0 Chrome/140.0 Safari/537.36" } });
+
+    const res = await call("/tw/ledger");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as import("../src/ledger").Ledger;
+    expect(body.totals).toMatchObject({ visits: 2, caught: 1 });
+    expect(body.totals.byTrap.instruction).toBe(1);
+
+    const [human, bot] = [body.rows.find((r) => r.family === "Chrome")!, body.rows.find((r) => r.family !== "Chrome")!];
+    expect(human).toMatchObject({ caught: false, signals: 0, you: false });
+    expect(bot).toMatchObject({ caught: true, signals: 1, you: true });
+    const raw = JSON.stringify(body);
+    expect(raw).not.toContain("instruction\",\"");
+    expect(raw).not.toContain(caught.sid);
+    expect(raw).not.toContain("test-agent");
+    expect(Object.keys(bot).sort()).toEqual(["caught", "family", "origin", "page", "signals", "t", "you"]);
+  });
+
+  it("counts a webdriver beacon as caught", async () => {
+    const { tokens } = await newSession();
+    await post(`/tw/beacon/${tokens.behavior}`, { webdriver: true, pointerMoves: 0 });
+    const body = (await (await call("/tw/ledger")).json()) as import("../src/ledger").Ledger;
+    expect(body.rows[0]).toMatchObject({ caught: true, signals: 1 });
+  });
+});
+
+describe("uaFamily", async () => {
+  const { uaFamily } = await import("../src/ledger");
+  it("names common agents and never echoes the raw string", () => {
+    expect(uaFamily("Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)")).toBe("OpenAI");
+    expect(uaFamily("Mozilla/5.0 HeadlessChrome/140.0")).toBe("Headless Chrome");
+    expect(uaFamily("curl/8.7.1")).toBe("curl");
+    expect(uaFamily("")).toBe("no user agent");
+    expect(uaFamily("xyz secret-ish string")).toBe("Other");
+  });
 });

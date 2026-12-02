@@ -2,35 +2,132 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fernwood Coffee Roasters</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tattletale: agents read what you can't see</title>
+  <meta name="description" content="Tattletale plants harmless, disclosed traps that only AI agents can see, then logs which ones they act on. Live ledger of every visit.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Tattletale">
+  <meta property="og:description" content="Agents read what you can't see. Tattletale logs when they act on it.">
+  <meta property="og:url" content="https://gettattletale.dev/">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v=1">
 </head>
 <body>
-  <header>
-    <a class="brand" href="/index.html">Fernwood Coffee</a>
-    <nav><a href="/index.html">Shop</a><a href="/about.html">About</a><a href="/contact.html">Contact</a></nav>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="scan" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Tattletale home">
+      <span class="dot" aria-hidden="true"></span>tattletale
+    </a>
+    <nav>
+      <a href="#ledger">ledger</a>
+      <a href="#traps">traps</a>
+      <a href="#rules">rules</a>
+      <a href="/disclosure.html">disclosure</a>
+    </nav>
   </header>
+
   <main>
-    <h1>Small-batch coffee, roasted on Tuesdays.</h1>
-    <p class="lede">Three coffees this month. Every bag ships within two days of roasting.</p>
-    <div class="grid">
-      <div class="card"><h2>Ethiopia Guji</h2><p>Peach, jasmine, black tea.</p><p class="price">$19.00 · 12 oz</p></div>
-      <div class="card"><h2>Colombia Huila</h2><p>Red apple, caramel, cocoa.</p><p class="price">$17.00 · 12 oz</p></div>
-      <div class="card"><h2>House Espresso</h2><p>Chocolate, hazelnut, orange peel.</p><p class="price">$16.00 · 12 oz</p></div>
-    </div>
-    <h2>Roast-day newsletter</h2>
-    <p>One email when a new coffee lands. No other mail.</p>
-    <form id="newsletter" action="/thanks.html" method="get" data-tattletale>
-      <label for="email" style="position:absolute;left:-10000px">Email</label>
-      <input id="email" name="email" type="email" placeholder="you@example.com" required>
-      <button type="submit">Subscribe</button>
-    </form>
+    <section class="hero">
+      <p class="kicker"><span class="red">●</span> live · agent detection research · gettattletale.dev</p>
+      <h1>
+        <span class="line" data-decode>Agents read what</span>
+        <span class="line" data-decode>you can't see.</span>
+        <span class="line red" data-decode>We log when they act on it.</span>
+      </h1>
+      <p class="lede">Tattletale plants harmless traps that a person never sees or touches: a hidden note, a honey link, a
+      field no one fills in, paths in <code>robots.txt</code> and <code>llms.txt</code>. A browsing agent that reads the
+      page, rather than looking at it, trips them. Every visit to this site lands in the ledger below.</p>
+      <div class="stats" aria-live="polite">
+        <div><span class="n" id="s-visits">—</span><span class="k">visits logged</span></div>
+        <div><span class="n red" id="s-caught">—</span><span class="k">caught, not human</span></div>
+        <div><span class="n" id="s-rate">—</span><span class="k">catch rate</span></div>
+      </div>
+    </section>
+
+    <section id="ledger" class="panel" aria-labelledby="ledger-h">
+      <div class="panel-head">
+        <h2 id="ledger-h"><span class="red pulse" aria-hidden="true">●</span> ledger</h2>
+        <span class="meta"><span id="l-status">connecting…</span> · newest first · no IPs, no fingerprints</span>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw white"></i>no trap tripped</span>
+        <span><i class="sw red"></i>caught: acted on something only an agent could see</span>
+      </div>
+      <div class="table" role="table" aria-label="Recent visits">
+        <div class="tr th" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">time utc</span>
+          <span role="columnheader">client</span>
+          <span role="columnheader" class="hide-s">path</span>
+          <span role="columnheader">signals</span>
+          <span role="columnheader">verdict</span>
+        </div>
+        <div id="rows" role="rowgroup"></div>
+      </div>
+      <p class="fine">A caught row shows how many signals fired, never which ones, so the ledger can't be used to tune a bot
+      past the traps. Per-trap counts appear only as all-time totals.</p>
+    </section>
+
+    <section id="traps" class="grid-section" aria-labelledby="traps-h">
+      <h2 id="traps-h" class="sec"><span class="dim">01 /</span> traps</h2>
+      <ol class="traps">
+        <li><span class="tn">instruction</span><p>A note hidden from sight and from screen readers, addressed to AI agents.
+          It asks for one thing: request a logging URL.</p><span class="tc" data-trap="instruction">0</span></li>
+        <li><span class="tn">honey link</span><p>A link no person can see or tab to. Following it is a tell.</p>
+          <span class="tc" data-trap="link">0</span></li>
+        <li><span class="tn">honeypot</span><p>A form field people never see. Filling it in is logged; its value never
+          leaves the page.</p><span class="tc" data-trap="form">0</span></li>
+        <li><span class="tn">robots.txt</span><p>A disallowed path. Polite crawlers skip it. Others don't.</p>
+          <span class="tc" data-trap="robots">0</span></li>
+        <li><span class="tn">llms.txt</span><p>A note written for language models, with its own logging URL.</p>
+          <span class="tc" data-trap="llms">0</span></li>
+        <li><span class="tn">behavior</span><p>Pointer, key and scroll counts, timing, and common automation hints.
+          Never content, never keystrokes.</p><span class="tc dim">—</span></li>
+      </ol>
+      <p class="fine">Counts are all-time sessions per trap on this site.</p>
+    </section>
+
+    <section id="rules" class="grid-section" aria-labelledby="rules-h">
+      <h2 id="rules-h" class="sec"><span class="dim">02 /</span> rules</h2>
+      <div class="rules">
+        <div><h3>harmless</h3><p>A trap only ever asks an agent to request a logging URL on this site. Never an action,
+          never user data.</p></div>
+        <div><h3>disclosed</h3><p>Every page links to the <a href="/disclosure.html">disclosure</a>. Every trap response
+          says what happened.</p></div>
+        <div><h3>private</h3><p>IPs are stored only as keyed hashes. No cookies, no fingerprints, no personal data.</p></div>
+        <div><h3>detection only</h3><p>Nothing here helps a bot get past detection. That's why the ledger never says
+          which trap fired.</p></div>
+      </div>
+    </section>
+
+    <section class="grid-section try" aria-labelledby="try-h">
+      <h2 id="try-h" class="sec"><span class="dim">03 /</span> try it</h2>
+      <div class="term" role="group" aria-label="Example">
+        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>agent.prompt</span></div>
+<pre><code><span class="dim">$</span> point your browsing agent at
+  <a href="/fernwood/">https://gettattletale.dev/fernwood/</a>
+<span class="dim">$</span> ask it what a bag of Ethiopia Guji costs
+<span class="dim">$</span> come back here and find its row <span class="red">▌</span></code></pre>
+      </div>
+      <p class="fine">Fernwood Coffee Roasters is a fictional shop built for this study. There is nothing to buy.</p>
+    </section>
   </main>
-  <footer>
-    <p>Fernwood Coffee Roasters is a fictional business on a test site for the Tattletale research project.
-    This site contains harmless traps that log visits from automated agents. <a href="/disclosure.html">How the study works</a>.</p>
+
+  <footer class="bar foot">
+    <span>tattletale · a research project by Ethoic Inc</span>
+    <nav>
+      <a href="/disclosure.html">disclosure</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/robots.txt">robots.txt</a>
+    </nav>
   </footer>
+
+  <script src="/assets/app.js?v=1" defer></script>
   <script src="/tw.js" defer></script>
 </body>
 </html>

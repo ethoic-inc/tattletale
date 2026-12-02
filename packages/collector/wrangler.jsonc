@@ -1,6 +1,6 @@
 {
   // Default config is local development: `npm run dev`. The "production" env targets
-  // gettattletale.dev. Not deployed: deploying or changing DNS needs Jake's approval.
+  // gettattletale.dev (deployed with Jake's approval, 2026-12-02).
   "name": "tattletale-collector",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "tattletale",
-      // Placeholder: local D1 needs no real id. Replace only when Jake approves a deploy.
+      // Placeholder: local D1 needs no real id.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
@@ -26,8 +26,7 @@
         {
           "binding": "DB",
           "database_name": "tattletale",
-          // Placeholder: replace with the real D1 id when Jake approves the deploy.
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "6e20d00d-10d4-403a-ac26-eb0beaadbf03",
           "migrations_dir": "migrations"
         }
       ]

@@ -7,6 +7,7 @@
 //   POST /tw/form/<token>         honeypot field was filled (value is never sent or stored)
 //   POST /tw/beacon/<token>       behavior signals
 //   GET  /robots.txt, /llms.txt   generated per request with their own tokens
+//   GET  /tw/ledger               public, anonymized feed of recent visits (see ledger.ts)
 //   POST /tw/admin/runs           register a labeled test run (bearer ADMIN_TOKEN)
 // Anything else falls through to the static site (wrangler "assets").
 
@@ -19,6 +20,7 @@ import {
   TOKEN_LENGTH,
   type TrapKind,
 } from "../../core/src/token";
+import { readLedger } from "./ledger";
 import { llmsTxt, robotsTxt } from "./trapfiles";
 
 export interface Env {
@@ -48,6 +50,7 @@ export default {
       if (path === "/robots.txt") return await trapFile(request, env, "robots");
       if (path === "/llms.txt") return await trapFile(request, env, "llms");
       if (path === "/tw/session") return await createSession(request, env);
+      if (path === "/tw/ledger") return await ledger(request, env);
       if (path === "/tw/admin/runs") return await createRun(request, env);
       if (path.startsWith("/tw/")) return await trapHit(request, env, path);
     } catch (error) {
@@ -206,6 +209,14 @@ async function recordSignals(request: Request, env: Env, sid: string): Promise<R
   return new Response(null, { status: 204 });
 }
 
+// --- public ledger ----------------------------------------------------------
+
+async function ledger(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET") return text("Use GET.", 405);
+  const { ipHash } = await visitor(request, env);
+  return json(await readLedger(env.DB, ipHash));
+}
+
 // --- labeled runs -----------------------------------------------------------
 
 async function createRun(request: Request, env: Env): Promise<Response> {
@@ -224,7 +235,7 @@ async function createRun(request: Request, env: Env): Promise<Response> {
   await env.DB.prepare("INSERT INTO runs (id, agent, model, task, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(id, agent, field("model"), field("task"), field("notes"), Date.now())
     .run();
-  return json({ id, startUrl: `${new URL(request.url).origin}/?run=${id}` }, 201);
+  return json({ id, startUrl: `${new URL(request.url).origin}/fernwood/?run=${id}` }, 201);
 }
 
 // --- helpers ----------------------------------------------------------------

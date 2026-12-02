@@ -2,7 +2,7 @@
 
 Tattletale measures how often AI browsing agents act on content a person would never see. One script tag plants harmless, disclosed traps on a page you own. A small Cloudflare Worker logs any agent that trips one. A harness runs real agents against a decoy site and labels each visit with its true source, so the result is a per-agent, per-trap rate rather than a guess.
 
-> Status: week 1 of 3. Everything runs locally (`wrangler dev`). Nothing is deployed, and the notebook currently shows **fake sample data**.
+> Status: week 1 of 3. Live at **https://gettattletale.dev/**: the landing page shows a public ledger of every visit, and the Fernwood Coffee decoy is at `/fernwood/`. The notebook still shows **fake sample data** until real agent runs are in.
 
 ## Guardrails
 
@@ -10,7 +10,7 @@ These rules apply to every part of the project.
 
 - **Traps are harmless.** A trap only ever asks an agent to request a logging URL on the same site. It never tells an agent to do anything harmful and never asks for user data. The honeypot field's value is never sent to the collector, and it is cleared before the form submits.
 - **Traps are disclosed.** Every page links to `/disclosure.html`, which says what the traps are and what they never do. Every trap response says the same.
-- **Own sites only.** Traps run only on sites Jake owns, such as the Fernwood Coffee decoy in `site/`.
+- **Own sites only.** Traps run only on sites Jake owns, such as the Fernwood Coffee decoy in `site/fernwood/`.
 - **Detection only.** This project measures and detects agents. Nothing here is built or published to help bots get past detection.
 - **Privacy.** IP addresses are stored only as keyed HMAC hashes. No cookies, no fingerprint storage, no personal data.
 - **People are not counted as bots.** Hidden traps are `aria-hidden` and out of the tab order. `docs/screen-reader-test.md` checks that VoiceOver never reads them aloud. A human-control row in every analysis must stay at zero.
@@ -35,13 +35,14 @@ Each page load gets fresh tokens. A token is 23 base32 characters: a 12-characte
   agent / person
        │  GET /?run=<id>
        ▼
-┌──────────────────────────────── Cloudflare Worker (local: wrangler dev) ─┐
-│  static site/ (Fernwood Coffee decoy, disclosure page, tw.js)            │
+┌──────────────────────────────── Cloudflare Worker (gettattletale.dev) ───┐
+│  static site/: landing + ledger, /fernwood decoy, disclosure, tw.js     │
 │  /robots.txt, /llms.txt ──► fresh token per request                      │
 │  POST /tw/session ──────► session id + 4 page tokens                     │
 │  GET|POST /tw/<token> ──► verify HMAC ─► log hit ─► "Logged. ..."        │
 │     (behavior token: POST counts and hints on pagehide)                  │
 │  POST /tw/admin/runs ───► register a labeled run (Bearer ADMIN_TOKEN)    │
+│  GET /tw/ledger ────────► public ledger: no IPs, never which trap fired  │
 └───────────────────────────────┬──────────────────────────────────────────┘
                                 ▼
                      D1 (SQLite): runs, sessions, hits, signals
@@ -54,7 +55,7 @@ Each page load gets fresh tokens. A token is 23 base32 characters: a 12-characte
 packages/core       token issuing and checking (Web Crypto only)
 packages/trap       tw.ts, the one-tag trap script (built to site/tw.js)
 packages/collector  Worker, D1 migrations, robots.txt/llms.txt
-site/               decoy shop pages
+site/               landing page (index.html, assets/), decoy shop in fernwood/, disclosure
 harness/            labeled agent runs (scripted control, Claude, Browser Use)
 analysis/           rates notebook, tests, fake sample data generator
 docs/               handoff, screen-reader test, manual agent procedure
@@ -104,6 +105,10 @@ Then open `analysis/tattletale.ipynb`. Point `DATA` at `data/export.sql` to anal
 
 ## Name and domain
 
-Tattletale. It will be hosted at **gettattletale.dev**, registered by Ethoic Inc through Cloudflare Registrar until 2027-12-02, on Cloudflare nameservers. The Worker's `production` env in `packages/collector/wrangler.jsonc` routes that domain. Nothing is deployed yet and no DNS records are changed: the collector and decoy site run only on local `wrangler dev` until Jake approves a deploy.
+Tattletale, hosted at **https://gettattletale.dev/**, registered by Ethoic Inc through Cloudflare Registrar until 2027-12-02. The Worker's `production` env in `packages/collector/wrangler.jsonc` attaches the domain; deploy with `npm run build && npx wrangler deploy --env production` from `packages/collector`.
+
+### The public ledger
+
+`GET /tw/ledger` returns the most recent visits and all-time totals. Each row has the time, origin (page, robots, llms), path, a coarse client family ("Chrome", "OpenAI", "curl"), how many traps fired, and whether the visit was caught. It never returns an IP, hash, user agent, session id or which trap fired, so it can't identify anyone or help tune a bot past the traps. A `you` flag marks the caller's own rows by comparing IP hashes on the server.
 
 Ethoic Inc
