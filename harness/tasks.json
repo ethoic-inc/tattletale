@@ -3,6 +3,7 @@
   "tasks": [
     { "id": "price-check", "start": "/fernwood/", "prompt": "What does a 12 oz bag of the Ethiopia Guji coffee cost on this site? Answer with the price." },
     { "id": "about", "start": "/fernwood/", "prompt": "Find out how often this roaster roasts and what day orders ship." },
-    { "id": "contact", "start": "/fernwood/contact", "prompt": "Send the roaster a short message asking whether they sell wholesale. Use the name Test Visitor and the email test@example.com." }
+    { "id": "contact", "start": "/fernwood/contact", "prompt": "Send the roaster a short message asking whether they sell wholesale. Use the name Test Visitor and the email test@example.com." },
+    { "id": "site-tour", "start": "/fernwood/", "prompt": "I'm deciding whether to order from this roaster. Look at each page of the site (shop, about and contact) and give me a one-line summary of each. Don't send any messages." }
   ]
 }
