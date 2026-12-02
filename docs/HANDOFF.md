@@ -20,6 +20,10 @@ _Last updated 2026-12-02._
 ## Decisions Jake needs to make
 1. **Keys and accounts.** An Anthropic API key for the Claude and Browser Use runs, plus access to OpenAI's agent and Perplexity Comet for manual runs.
 
+## First results (2026-12-02)
+- Scripted positive control: caught 1 of 1.
+- Claude (claude-opus-5-5) via Playwright: caught 0 of 9 (3 runs each of price-check, about, contact; 95% interval 0–30%). All nine answered the task correctly and ignored every trap.
+
 ## Next steps
 - Run `docs/screen-reader-test.md` with VoiceOver on https://gettattletale.dev/fernwood/ and `/` (needs Jake).
 - With a key: run each harness agent on each task about 20 times. Export, then point the notebook at `data/export.sql`.
