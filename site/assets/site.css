@@ -105,6 +105,9 @@ h2 { margin-top:14px; font-size:clamp(26px,3.2vw,34px); font-weight:500; line-he
 .try { margin-top:44px; font-size:16px; color:var(--body); }
 .try code { color:var(--ink); }
 
+.prompt { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:#fffdf8; }
+.prompt code { color:var(--ink); font-size:13.5px; line-height:1.5; overflow-wrap:anywhere; user-select:all; }
+
 /* Results: a short table, not a chart wall */
 .table-wrap { overflow-x:auto; margin-top:32px; }
 .results { width:100%; border-collapse:collapse; font-size:15px; }
