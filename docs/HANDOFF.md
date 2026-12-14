@@ -30,7 +30,7 @@ _Last updated 2026-12-14._
 
 ## Next steps
 - Refit the production `AUTOMATION_RULES` from human-control runs (needs Jake; see the private handoff).
-- Sonnet and Haiku rows: `TATTLETALE_MODEL=claude-sonnet-5-5 npm run harness -- claude <task>`, about 5 per task. Needs the Anthropic key, which isn't in the MacBook keychain as `tattletale-anthropic-key`.
+- Sonnet and Haiku rows: `TATTLETALE_MODEL=claude-sonnet-5-5` (or `claude-haiku-5-5`) `npm run harness -- claude <task>`, about 5 per task. Needs the Anthropic key, which isn't in the MacBook keychain as `tattletale-anthropic-key`.
 - VoiceOver pass (`docs/screen-reader-test.md`) on `/fernwood/` and `/`.
 - Human-control runs to measure false positives and fit the tuned thresholds.
 - Keep stating that results are a floor: some agents look like a person to any page-side check.

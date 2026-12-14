@@ -9,7 +9,7 @@ import { chromium, type Page } from "playwright";
 import { leavePage, sameSite, startUrl, type Task } from "./lib.ts";
 
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
-export const CLAUDE_MODEL = process.env.TATTLETALE_MODEL ?? DEFAULT_CLAUDE_MODEL;
+export const CLAUDE_MODEL = process.env.TATTLETALE_MODEL || DEFAULT_CLAUDE_MODEL;
 const MAX_STEPS = 15;
 
 const tools: Anthropic.Tool[] = [
