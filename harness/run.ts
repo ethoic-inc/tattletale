@@ -10,7 +10,7 @@
 // computer use, OpenAI's agent, Perplexity Comet) are logged by hand: docs/manual-agents.md.
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { CLAUDE_MODEL, runClaude } from "./claude-agent.ts";
+import { CLAUDE_MODEL, DEFAULT_CLAUDE_MODEL, runClaude } from "./claude-agent.ts";
 import { loadTask, registerRun } from "./lib.ts";
 import { runScripted } from "./scripted.ts";
 
@@ -26,7 +26,10 @@ if (agent === "claude" && !process.env.ANTHROPIC_API_KEY) {
 
 const task = loadTask(taskId);
 const model = agent === "claude" ? CLAUDE_MODEL : undefined;
-const run = await registerRun({ agent: agent === "claude" ? "playwright-claude" : "playwright-scripted", model, task: task.id });
+// Each model gets its own results row. The default keeps the original label so its runs stay together.
+const label = agent === "scripted" ? "playwright-scripted"
+  : CLAUDE_MODEL === DEFAULT_CLAUDE_MODEL ? "playwright-claude" : `playwright-${CLAUDE_MODEL}`;
+const run = await registerRun({ agent: label, model, task: task.id });
 console.log(`Run ${run.id}: ${agent} on "${task.id}"`);
 
 const answer = agent === "claude" ? await runClaude(run.id, task) : await runScripted(run.id, task);

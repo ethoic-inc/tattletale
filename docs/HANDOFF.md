@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated 2026-12-08._
+_Last updated 2026-12-14._
 
 ## State
 - Live at https://gettattletale.dev/: landing page with per-agent results (`GET /tw/results`) and the public ledger (`GET /tw/ledger`), `/methodology`, `/disclosure`, and the Fernwood Coffee decoy at `/fernwood/`. Security headers come from `site/_headers` and `SECURITY_HEADERS` in the Worker.
@@ -10,8 +10,10 @@ _Last updated 2026-12-08._
 - Site redesign live 2026-12-02 (main 16e94b8, Worker version ea644ca1): Ethoic-style palette and self-hosted Geist fonts, a simpler landing page (hero, three steps, ledger, results, links), and a ledger grid with one mark per visit (the last 432 visits; `ROW_LIMIT` in `ledger.ts`). The page ships labeled sample data and works without JS; a Motion toggle and reduced motion stop the animation. `/methodology` and `/disclosure` use the same style.
 - Logo and share image live 2026-12-02 (main 11404f1, Worker version 83c82b6a): the bird from the original dark logo in a rounded dark tile, used for the header, favicon, touch icon and `og.png`. `docs/og/build-icons.py` rebuilds the icons from the brand JPG in iCloud; `docs/og/render.mjs` renders `og.png`. PR 6 merged without CI during a GitHub Actions slowdown, at Jake's request; tests passed locally before deploy.
 - Cloudflare Web Analytics beacon removed 2026-12-02: the site makes no third-party requests.
-- Homepage "Try it" and "Run it yourself" sections (branch `claude/homepage-use-it`, 2026-12-08): a hero CTA and three steps that send a visitor's agent to `/fernwood/` and back to the ledger, plus self-host steps linking the repo and `docs/self-hosting.md`. `/methodology` now says the source is open. Both assume the repo is public; it is private until Jake approves the flip (history scanned clean 2026-12-08).
-- Peerlist launch scheduled for Monday 2026-12-14 (week 51) from the Ethoic project page; no paid feature. The logo wordmark and Peerlist cover say "tattletale.dev", which Ethoic doesn't own; the site is gettattletale.dev.
+- Homepage "Try it" and "Run it yourself" sections merged 2026-12-13 (PR 8). The repo `ethoic-inc/tattletale` is public, with Discussions and private vulnerability reporting on (2026-12-14), as SUPPORT.md and SECURITY.md promise.
+- Peerlist launch, week 51 (from 2026-12-14), on the Ethoic project page; no paid feature. Launch assets (cover, gallery, 512px logo tile, copy) are rebuilt from the live site with the real domain, gettattletale.dev. The old cover's "tattletale.dev" wordmark is retired.
+- `og.png` now uses the live ledger's key: bright marks are caught, `@` is you.
+- Harness: a non-default `TATTLETALE_MODEL` gets its own results row (`playwright-<model>`); the default (`claude-opus-5-5`) keeps `playwright-claude`.
 - `tw.js` keeps a tab-only sessionStorage note so a run label follows the agent across pages.
 - `analysis/` computes trap rates; the automated rate is computed by the Worker.
 
@@ -27,8 +29,8 @@ _Last updated 2026-12-08._
 - No human-control runs yet, so the false-positive rate is not yet measured.
 
 ## Next steps
-- Merge the homepage PR, deploy, and make `ethoic-inc/tattletale` public together, so the GitHub links never 404.
-- Fix the "tattletale.dev" wordmark and Peerlist cover to the real domain before 2026-12-14.
+- Refit the production `AUTOMATION_RULES` from human-control runs (needs Jake; see the private handoff).
+- Sonnet and Haiku rows: `TATTLETALE_MODEL=claude-sonnet-5-5` (or `claude-haiku-5-5`) `npm run harness -- claude <task>`, about 5 per task. Needs the Anthropic key, which isn't in the MacBook keychain as `tattletale-anthropic-key`.
 - VoiceOver pass (`docs/screen-reader-test.md`) on `/fernwood/` and `/`.
 - Human-control runs to measure false positives and fit the tuned thresholds.
 - Keep stating that results are a floor: some agents look like a person to any page-side check.

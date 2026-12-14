@@ -27,6 +27,7 @@
   .cells i.v { color:#F4F0E7b3; }
   .cells i.c { color:#E88A68; }
   .cells i.o { color:#F4F0E726; }
+  .cells i.y { color:#17140F; background:#F4F0E7; border-radius:3px; }
   .key { margin-top:18px; color:#F4F0E78c; font:400 13px 'Geist Mono',monospace; }
   .key b { color:#E88A68; font-weight:400; }
 </style>
@@ -41,10 +42,10 @@
   <div class="panel">
     <p class="label">The ledger</p>
     <div class="cells" id="cells"></div>
-    <p class="key">one mark per visit · <b>bright</b> = caught</p>
+    <p class="key">one mark per visit · <b>bright</b> = caught · @ = you</p>
   </div>
   <script>
-    // Fixed seed so the image is reproducible. Decorative pattern only.
+    // Fixed seed so the image is reproducible. Decorative pattern only; glyphs match the live ledger.
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const glyphs = 'abcdef0123456789';
     const cells = document.getElementById('cells');
@@ -52,8 +53,8 @@
     for (let i = 0; i < total; i++) {
       const el = document.createElement('i');
       if (i >= filled) { el.className = 'o'; el.textContent = '·'; }
-      else if (r() < 0.45) { el.className = 'c'; el.textContent = '@'; }
-      else { el.className = r() < 0.5 ? 'v' : ''; el.textContent = glyphs[Math.floor(r() * glyphs.length)]; }
+      else if (i === filled - 1) { el.className = 'y'; el.textContent = '@'; }
+      else { el.className = r() < 0.3 ? 'c' : r() < 0.5 ? 'v' : ''; el.textContent = glyphs[Math.floor(r() * glyphs.length)]; }
       cells.appendChild(el);
     }
   </script>
