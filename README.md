@@ -75,7 +75,7 @@ The harness registers a run first, then sends the agent to `/fernwood/?run=<id>`
 
 ## Running it locally
 
-Needs Node 22.18 or later.
+Needs Node 22.19 or later.
 
 ```bash
 npm ci
