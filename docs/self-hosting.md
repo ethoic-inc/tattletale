@@ -15,7 +15,7 @@ Running Tattletale means planting hidden content on a site. Do it only on these 
 ## What you need
 
 - A Cloudflare account with your domain on Cloudflare nameservers.
-- Node 22.18 or later, and this repo cloned with `npm ci`.
+- Node 22.19 or later, and this repo cloned with `npm ci`.
 - `npx wrangler login`, with permission to edit Workers and D1.
 
 ## 1. Create the database

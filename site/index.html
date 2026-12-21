@@ -124,7 +124,7 @@
         <h2 id="self-host-h">Put Tattletale on your own site.</h2>
         <p class="lede">The code is open source under the MIT license. It runs as one Cloudflare Worker with a D1 database, on a domain you own.</p>
         <ol class="steps">
-          <li><h3>Clone</h3><p>Get the repo from <a href="https://github.com/ethoic-inc/tattletale">GitHub</a> and run <code>npm ci</code>. You need Node 22.18 or later and a Cloudflare account.</p></li>
+          <li><h3>Clone</h3><p>Get the repo from <a href="https://github.com/ethoic-inc/tattletale">GitHub</a> and run <code>npm ci</code>. You need Node 22.19 or later and a Cloudflare account.</p></li>
           <li><h3>Configure</h3><p>Create the D1 database, point the config at your domain, apply the schema and set three secrets with <code>wrangler</code>.</p></li>
           <li><h3>Deploy</h3><p>Add your pages to <code>site/</code>, keep the disclosure page, then <code>npm run build</code> and <code>wrangler deploy</code>.</p></li>
         </ol>

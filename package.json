@@ -13,18 +13,18 @@
     "harness": "node harness/run.ts"
   },
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.19"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
-    "@cloudflare/workers-types": "^5.20261203.1",
-    "@types/node": "^26.6.11",
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "jsdom": "^31.0.1",
-    "playwright": "^1.65.2",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "license": "MIT"
 }
