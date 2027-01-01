@@ -22,3 +22,10 @@ An open-source project from Ethoic Inc: harmless, disclosed traps and behavior s
 - Work on topic branches and open pull requests; don't push to `main`.
 - Keep the harness, collector and analysis schema in step. A migration change needs matching changes in `analysis/tattletale_analysis` and its tests.
 - Update `docs/HANDOFF.md` in the same PR when state, decisions or next steps change.
+
+## Release (autonomous release rule)
+Merging to main deploys: no. Production at https://gettattletale.dev/ runs Cloudflare Worker `tattletale-collector-production` (`packages/collector/wrangler.jsonc`, `--env production`) and deploys only by hand. Changes adding D1 migrations (`packages/collector/migrations/`) are merge-only (forward-only migrations).
+- **Before:** record `npx wrangler deployments status --config packages/collector/wrangler.jsonc --env production` and `git rev-parse origin/main`.
+- **Deploy:** `npm run build && npx wrangler deploy --config packages/collector/wrangler.jsonc --env production`.
+- **Health check:** `curl -fsS -m 10 https://gettattletale.dev/tw/results | grep -F '"agents"' >/dev/null` exits 0.
+- **Rollback:** `npx wrangler rollback --config packages/collector/wrangler.jsonc --env production -m "rollback" -y`, re-run the health check, then open and merge a revert PR on `main`.
